@@ -7,7 +7,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "test": "node --test",
+    "promote-admin": "node --env-file-if-exists=.env scripts/promote-admin.js"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.2"
   }
 }

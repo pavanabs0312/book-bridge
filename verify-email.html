@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Verify your email · BookBridge</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#24332a;background:#f7f9f7;--green:#315c46;--line:#e4e9e5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,450px);padding:30px;border:1px solid var(--line);border-radius:18px;background:white;box-shadow:0 12px 32px #1f38200b}
+    .brand{color:#244635;font-size:19px;font-weight:800;text-decoration:none}.eyebrow{display:block;margin-top:24px;color:var(--green);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    h1{margin:8px 0;font-size:30px;letter-spacing:-.04em}p{color:#718078;line-height:1.55}.status{margin-top:16px;padding:12px;border-radius:10px;color:#28593d;background:#edf7ef;font-size:14px}
+    .status.error{color:#8d2f29;background:#fff0ee}a.back{display:inline-block;margin-top:18px;color:var(--green);font-size:13px;font-weight:700;text-decoration:none}
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="/">📚 BookBridge</a>
+    <span class="eyebrow">Account security</span>
+    <h1>Email verification</h1>
+    <p id="intro">Confirming your email address…</p>
+    <div class="status" id="status" role="status" aria-live="polite">Please wait.</div>
+    <a class="back" href="/">Continue to BookBridge →</a>
+  </main>
+  <script>
+    (async () => {
+      const status = document.getElementById("status");
+      const intro = document.getElementById("intro");
+      const token = new URLSearchParams(location.search).get("token");
+      history.replaceState(null, "", "/verify-email");
+      if (!token) {
+        status.textContent = "This verification link is invalid or has expired.";
+        status.classList.add("error");
+        intro.textContent = "Request a new verification email if you still need access.";
+        return;
+      }
+      try {
+        const response = await fetch("/api/verify-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ token })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Verification could not be completed.");
+        status.textContent = "Your email address is verified. You can now sign in.";
+        intro.textContent = "Your BookBridge account is ready.";
+      } catch (error) {
+        status.textContent = error.message;
+        status.classList.add("error");
+        intro.textContent = "Request a new verification email if this link has expired.";
+      }
+    })();
+  </script>
+</body>
+</html>

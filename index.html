@@ -134,6 +134,45 @@
     .loading { color:var(--muted); padding:22px; text-align:center; }
     .details-modal { width:min(100%,560px); }
     .details-cover { width:130px; height:175px; object-fit:cover; float:right; margin:0 0 15px 20px; border-radius:12px; background:var(--green-soft); }
+    .recommendation-reason { margin:10px 0 0; color:var(--green); font-size:11px; font-weight:700; line-height:1.5; }
+    .review-section { clear:both; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+    .review-summary { display:flex; align-items:center; gap:9px; margin:8px 0 14px; color:var(--muted); font-size:13px; }
+    .review-stars { color:#b7791f; letter-spacing:2px; white-space:nowrap; }
+    .review-list { display:grid; gap:10px; max-height:330px; overflow:auto; }
+    .review-item { padding:13px; border:1px solid var(--line); border-radius:12px; background:#f9fbf9; }
+    .review-item-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
+    .review-item-head strong { font-size:13px; }
+    .review-item time { color:var(--muted); font-size:11px; }
+    .review-content { margin:6px 0 0; color:#405448; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .review-form { margin-top:14px; padding:14px; border-radius:12px; background:#f4f8f4; }
+    .listing-report-form { display:grid; gap:8px; margin-top:18px; padding:14px; border:1px solid var(--line); border-radius:12px; background:#fafbfa; }
+    .listing-report-form h3 { margin:0 0 2px; font-size:14px; }
+    .listing-report-form select,.listing-report-form textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:9px; font:inherit; }
+    .review-pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin-top:12px; }
+    .wishlist-cover { width:100%; height:150px; object-fit:contain; border-radius:12px; background:var(--green-soft); }
+    .messages-layout { display:grid; grid-template-columns:minmax(210px,.7fr) minmax(0,1.3fr); gap:14px; min-height:390px; }
+    .conversation-list,.chat-panel { min-width:0; border:1px solid var(--line); border-radius:14px; background:white; overflow:hidden; }
+    .conversation-list { padding:8px; }
+    .conversation-item { width:100%; padding:12px; display:grid; gap:5px; border:0; border-radius:10px; text-align:left; background:white; }
+    .conversation-item:hover,.conversation-item.active { background:var(--green-soft); }
+    .conversation-item strong { font-size:13px; }
+    .conversation-item small { color:var(--muted); font-size:11px; }
+    .conversation-top { display:flex; justify-content:space-between; gap:8px; }
+    .unread-badge { display:inline-grid; place-items:center; min-width:19px; height:19px; padding:0 5px; border-radius:20px; color:white; background:var(--green); font-size:10px; font-weight:800; }
+    .chat-panel { display:flex; flex-direction:column; }
+    .chat-header { padding:13px 15px; border-bottom:1px solid var(--line); }
+    .chat-header strong { display:block; font-size:14px; }
+    .chat-header small { color:var(--muted); }
+    .message-history { display:flex; flex:1; flex-direction:column; gap:9px; min-height:255px; max-height:430px; overflow:auto; padding:14px; background:#fbfcfb; }
+    .chat-message { max-width:min(82%,490px); padding:10px 12px; border:1px solid var(--line); border-radius:12px 12px 12px 3px; background:white; overflow-wrap:anywhere; }
+    .chat-message.mine { align-self:flex-end; border-color:#dbe7dc; border-radius:12px 12px 3px 12px; background:var(--green-soft); }
+    .chat-message strong { display:block; margin-bottom:4px; font-size:11px; }
+    .chat-message p { margin:0; color:#405448; font-size:13px; white-space:pre-wrap; }
+    .chat-message time { display:block; margin-top:5px; color:var(--muted); font-size:10px; text-align:right; }
+    .message-form { display:flex; align-items:flex-end; gap:9px; padding:12px; border-top:1px solid var(--line); }
+    .message-form[hidden] { display:none; }
+    .message-form textarea { flex:1; min-height:42px; max-height:120px; resize:vertical; }
+    .message-form .btn { flex:0 0 auto; }
     .dashboard-list { display:grid; gap:8px; margin-top:16px; }
     .dashboard-list .request { background:white; }
     .toast { position: fixed; z-index: 30; right: 20px; bottom: 20px; max-width: calc(100% - 40px); background: #173f2d; color: white; padding: 13px 17px; border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .25s; }
@@ -174,6 +213,9 @@
       .request { align-items: flex-start; flex-direction: column; }
       .notification-panel { right:-42px; }
       .details-cover { float:none; display:block; margin:0 auto 15px; }
+      .review-item-head { flex-direction:column; }
+      .messages-layout { grid-template-columns:1fr; }
+      .conversation-list { max-height:250px; overflow:auto; }
     }
     @media(prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
   </style>
@@ -184,7 +226,7 @@
       <a class="brand" href="#home"><span class="brand-icon">📚</span>BookBridge</a>
       <button class="menu" id="menuBtn" aria-label="Toggle menu" aria-expanded="false">☰</button>
       <nav id="navLinks">
-        <a href="#home">Home</a><a href="#library">Library</a><a href="#addbook">Add Book</a><a href="#exchange">Requests</a><a href="#dashboard">Dashboard</a>
+        <a href="#home">Home</a><a href="#library">Library</a><a href="#wishlist">My Wishlist</a><a href="#addbook">Add Book</a><a href="#exchange">Requests</a><a href="#messages">Messages <span id="messageUnreadCount" class="unread-badge" hidden>0</span></a><a href="#dashboard">Dashboard</a><a href="/admin">Admin</a>
       </nav>
       <div class="nav-actions">
         <div class="notification-wrap">
@@ -209,6 +251,21 @@
       <div class="hero-art" aria-hidden="true">📚</div>
     </section>
 
+    <section class="content" id="messages">
+      <div class="section-head"><div><div class="kicker">Exchange conversations</div><h2>Messages</h2><p class="sub">Coordinate accepted exchanges here. Personal contact details are not shown.</p></div></div>
+      <div class="messages-layout">
+        <div class="conversation-list" id="conversationList"><div class="empty">Sign in to view your exchange conversations.</div></div>
+        <div class="chat-panel">
+          <div class="chat-header" id="chatHeader"><strong>Select a conversation</strong><small>Messages are available after an exchange is accepted.</small></div>
+          <div class="message-history" id="messageHistory"><div class="empty">Your accepted exchange conversations will appear here.</div></div>
+          <form class="message-form" id="messageForm" hidden>
+            <textarea id="messageComposer" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message"></textarea>
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <div class="stats" aria-label="Live community statistics">
       <div class="stat"><div class="stat-icon">📘</div><div><strong id="totalBooks">0</strong><span>Community listings</span></div></div>
       <div class="stat"><div class="stat-icon">🔄</div><div><strong id="totalRequests">0</strong><span>Exchange requests</span></div></div>
@@ -224,16 +281,21 @@
       <div class="section-head"><div><div class="kicker">Community favourites</div><h2>Popular books</h2><p class="sub">Listings members have been requesting.</p></div></div>
       <div class="book-grid" id="popularBooks"><div class="loading">Loading popular books…</div></div>
     </section>
+    <section class="content" id="recommendations">
+      <div class="section-head"><div><div class="kicker">Picked for you</div><h2>Recommended for you</h2><p class="sub">Available books chosen from your saved, viewed and rated books.</p></div></div>
+      <div class="book-grid" id="recommendedBooks"><div class="loading">Finding recommendations…</div></div>
+    </section>
 
     <section class="content" id="library">
       <div class="section-head"><div><div class="kicker">The community library</div><h2>Find your next good read</h2><p class="sub">Search a large worldwide catalog. Request a copy when a community member has listed one.</p></div><span class="sub" id="resultCount">Loading community listings…</span></div>
       <div class="controls">
-        <input class="field search" id="search" placeholder="🔍 Search books by title or author…" aria-label="Search title or author" oninput="queueCatalogSearch()">
-        <select class="field" id="category" aria-label="Filter category" onchange="renderBooks()">
+        <input class="field search" id="search" list="searchSuggestions" placeholder="🔍 Search by title, author or ISBN…" aria-label="Search title, author or ISBN" oninput="queueCatalogSearch()">
+        <datalist id="searchSuggestions"></datalist>
+        <select class="field" id="category" aria-label="Filter category" onchange="queueCommunitySearch()">
           <option value="All">All categories</option><option>Programming</option><option>Science</option><option>Literature</option><option>Education</option><option>Engineering</option><option>Other</option>
         </select>
-        <select class="field" id="sort" aria-label="Sort books" onchange="renderBooks()">
-          <option value="recent">Recently added</option><option value="popular">Most requested</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option>
+        <select class="field" id="sort" aria-label="Sort books" onchange="queueCommunitySearch()">
+          <option value="relevance">Most relevant</option><option value="recent">Recently added</option><option value="popular">Most requested</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option>
         </select>
       </div>
       <div class="filters">
@@ -246,6 +308,11 @@
       <div class="catalog-pagination" id="catalogPagination" hidden><button class="btn outline small" id="previousPage" onclick="changeCatalogPage(catalogPage - 1)">← Previous</button><span id="pageLabel"></span><button class="btn outline small" id="nextPage" onclick="changeCatalogPage(catalogPage + 1)">Next →</button></div>
     </section>
 
+    <section class="content" id="wishlist">
+      <div class="section-head"><div><div class="kicker">Saved for later</div><h2>My Wishlist</h2><p class="sub">Keep track of books you want to read or exchange.</p></div></div>
+      <div class="book-grid" id="wishlistBooks"><div class="empty">Sign in to see your wishlist.</div></div>
+    </section>
+
     <section class="content" id="addbook">
       <div class="section-head"><div><div class="kicker">Share what you have</div><h2>Put a book back in circulation</h2><p class="sub">Add a book you are willing to share or exchange.</p></div></div>
       <div class="split">
@@ -256,6 +323,7 @@
             <div class="form-grid">
               <div class="full"><label for="title">Book title *</label><input class="field" id="title" maxlength="100" placeholder="e.g. Programming in C" required></div>
               <div class="full"><label for="author">Author *</label><input class="field" id="author" maxlength="80" placeholder="e.g. E. Balagurusamy" required></div>
+              <div class="full"><label for="isbn">ISBN (optional)</label><input class="field" id="isbn" maxlength="20" placeholder="ISBN-10 or ISBN-13"></div>
               <div class="full"><label for="description">Description</label><textarea class="field" id="description" rows="3" maxlength="1000" placeholder="Edition, condition, or sharing details (optional)"></textarea></div>
               <div><label for="newCategory">Category</label><select class="field" id="newCategory"><option>Programming</option><option>Science</option><option>Literature</option><option>Education</option><option>Engineering</option><option>Other</option></select></div>
               <div><label for="newStatus">Listing type</label><select class="field" id="newStatus"><option value="Exchange">For exchange</option><option value="Available">Available to borrow</option></select></div>
@@ -338,6 +406,7 @@
         <label for="studentPassword">Password</label><input class="field" id="studentPassword" type="password" minlength="10" maxlength="128" autocomplete="current-password" placeholder="At least 10 characters" required>
         <button class="btn primary" id="authSubmit" type="submit">Sign in</button>
       </form>
+      <a href="/account-recovery" id="forgotPasswordLink" style="display:block;margin-top:12px;color:var(--green);font-size:13px;font-weight:700">Forgot password?</a>
       <button class="btn soft" style="width:100%;margin-top:9px" onclick="closeAuth()">Browse the library</button>
     </div>
   </div>
