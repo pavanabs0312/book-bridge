@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#176b4d">
+  <title>BookBridge | Digital Public Library</title>
+  <style>
+    :root { --green:#176b4d; --green-dark:#104633; --green-soft:#e8f5ed; --ink:#1e3027; --muted:#68786e; --line:#e0e9e2; --white:#fff; --shadow:0 14px 36px rgba(22,65,44,.09); --radius:18px; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background:#f7faf7; color:var(--ink); line-height:1.55; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor:not-allowed; opacity:.62; }
+    header { position:sticky; top:0; z-index:5; background:#ffffffee; backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+    .nav { max-width:1180px; margin:auto; padding:12px 22px; display:flex; align-items:center; gap:15px; }
+    .nav-actions { display:flex; align-items:center; gap:8px; }
+    .brand { display: flex; align-items: center; gap: 9px; color: var(--green); font-size: 22px; font-weight: 800; white-space: nowrap; }
+    .brand-icon { background: var(--green-soft); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; }
+    nav { display: flex; gap: 7px; margin-left: auto; flex-wrap: wrap; }
+    nav a { text-decoration: none; padding: 10px; border-radius: 9px; color: #4e6255; font-size: 13px; font-weight: bold; }
+    nav a:hover { background: var(--green-soft); color: var(--green); }
+    .btn { border:0; border-radius:11px; padding:11px 15px; font-weight:800; transition:transform .2s, background .2s; }
+    .btn:hover { transform: translateY(-1px); }
+    .primary { background: var(--green); color: white; }
+    .primary:hover { background: var(--green-dark); }
+    .soft { background: var(--green-soft); color: var(--green); }
+    .outline { background: white; border: 1px solid var(--line); color: var(--ink); }
+    .small { padding: 9px 12px; font-size: 12px; }
+    .menu { display: none; }
+    main { max-width:1180px; margin:auto; padding:0 22px; }
+    .hero { margin:28px 0 22px; padding:clamp(28px,5vw,60px); min-height:340px; border-radius:26px; background:linear-gradient(120deg,#dff3e6,#f3f6df 58%,#f9e9d5); display:grid; grid-template-columns:1.3fr .7fr; align-items:center; gap:25px; overflow:hidden; }
+    .eyebrow { display: inline-block; background: #ffffffc9; color: var(--green); padding: 8px 12px; border-radius: 100px; font-size: 11px; font-weight: 900; letter-spacing: 1px; }
+    h1 { font-size: clamp(36px, 5.5vw, 64px); line-height: 1.05; letter-spacing: -2px; margin: 18px 0; }
+    h1 span { color: var(--green); }
+    .hero p { max-width: 590px; color: #53685b; line-height: 1.8; margin-bottom: 24px; }
+    .hero-art { position: relative; text-align: center; font-size: clamp(100px, 14vw, 160px); animation: float 4s ease-in-out infinite; filter: drop-shadow(0 18px 15px #365d3b20); }
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-10px) rotate(-2deg); } }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:20px 0 45px; }
+    .stat { display: flex; align-items: center; gap: 13px; padding: 19px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 5px 20px #193d2509; }
+    .stat-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; background: var(--green-soft); font-size: 21px; }
+    .stat strong { display: block; font-size: 25px; color: var(--green); }
+    .stat span { color: var(--muted); font-size: 12px; }
+    section.content { margin:52px 0; }
+    .kicker { color: var(--green); font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+    h2 { margin: 0 0 8px; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.6px; }
+    .sub { color: var(--muted); line-height: 1.7; font-size: 14px; margin: 0 0 20px; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
+    .field { width: 100%; padding: 12px 13px; border: 1px solid #dce6dd; border-radius: 11px; background: white; color: var(--ink); outline: none; }
+    .field:focus { border-color: #69a983; box-shadow: 0 0 0 3px #176b4d12; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 13px; }
+    .search { flex: 1; min-width: 220px; }
+    .controls select { width: auto; min-width: 150px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 15px 0 22px; }
+    .filter { padding: 9px 14px; border-radius: 100px; background: white; border: 1px solid var(--line); color: #5c6e61; font-size: 12px; font-weight: 800; }
+    .filter.active { background: var(--green); border-color: var(--green); color: white; }
+    .book-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+    .book { min-width:0; padding:13px; background:white; border:1px solid var(--line); border-radius:17px; transition:transform .2s,box-shadow .2s; }
+    .book:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .cover { height:160px; display:grid; place-items:center; font-size:60px; border-radius:12px; margin-bottom:14px; overflow:hidden; }
+    .green { background: linear-gradient(140deg, #d5f0df, #a5d5b7); }
+    .peach { background: linear-gradient(140deg, #ffe9d2, #f6cba6); }
+    .blue { background: linear-gradient(140deg, #dceafa, #a9c9eb); }
+    .lilac { background: linear-gradient(140deg, #eee1ff, #c9b7eb); }
+    .yellow { background: linear-gradient(140deg, #fff3bd, #f3d67c); }
+    .pink { background: linear-gradient(140deg, #ffe1e5, #f4b8c1); }
+    .book h3 { font-size: 15px; line-height: 1.4; margin: 0 0 6px; }
+    .author { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+    .book-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+    .tag { padding: 6px 9px; border-radius: 100px; background: #eef6ef; color: var(--green); font-size: 10px; font-weight: 800; }
+    .status { font-size: 10px; color: #8a6332; font-weight: 800; }
+    .book .btn { width:100%; font-size:12px; }
+    .book-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .book-details { border:0; padding:0; background:none; color:var(--ink); text-align:left; width:100%; }
+    .book h3 { cursor:pointer; }
+    .availability { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border-radius:99px; background:#e8f5ed; color:var(--green); font-size:10px; font-weight:800; }
+    .availability.unavailable { background:#fff0d9; color:#92601d; }
+    .empty { grid-column: 1/-1; text-align: center; padding: 35px 18px; background: white; border: 1px dashed #cddbd0; border-radius: 15px; color: var(--muted); }
+    .panel { background: white; border: 1px solid var(--line); border-radius: 19px; padding: 23px; box-shadow: 0 5px 20px #193d2508; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1/-1; }
+    label { display: block; font-size: 12px; font-weight: 800; margin-bottom: 7px; color: #53665a; }
+    .form-actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .notice { color: #78867c; font-size: 11px; line-height: 1.6; margin-top: 13px; }
+    .request-list { display: grid; gap: 10px; }
+    .request { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--line); background: #f7faf7; border-radius: 12px; }
+    .request strong { display: block; font-size: 13px; margin-bottom: 5px; }
+    .request small { color: var(--muted); font-size: 11px; }
+    .badge { padding: 6px 9px; border-radius: 100px; background: #fff0d9; color: #92601d; font-size: 10px; font-weight: 800; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .dash-tile { padding: 18px; background: #f5faf6; border: 1px solid var(--line); border-radius: 13px; }
+    .dash-tile strong { color: var(--green); font-size: 26px; }
+    .dash-tile p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    .how-card { padding: 21px; background: white; border: 1px solid var(--line); border-radius: 16px; }
+    .how-card b { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 13px; border-radius: 11px; background: var(--green-soft); color: var(--green); }
+    .how-card h3 { margin: 0 0 8px; font-size: 16px; }
+    .how-card p { color: var(--muted); line-height: 1.7; font-size: 13px; margin: 0; }
+    footer { margin-top: 65px; background: #153d2c; color: white; }
+    .footer-inner { max-width: 1180px; margin: auto; padding: 34px 22px; display: flex; justify-content: space-between; gap: 25px; flex-wrap: wrap; }
+    footer p { color: #c4d9ca; font-size: 12px; line-height: 1.8; max-width: 460px; }
+    .footer-bottom { max-width: 1180px; margin: auto; border-top: 1px solid #ffffff25; padding: 15px 22px 22px; color: #c4d9ca; font-size: 11px; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 20; padding: 18px; background: #0b2118a6; align-items: center; justify-content: center; }
+    .modal-backdrop.show { display: flex; }
+    .modal { width: min(100%, 430px); max-height: 90vh; overflow: auto; background: white; border-radius: 22px; padding: 26px; position: relative; box-shadow: 0 30px 80px #0003; }
+    .modal-close { position: absolute; right: 15px; top: 15px; border: 0; background: #f0f5f1; border-radius: 9px; width: 34px; height: 34px; font-size: 20px; }
+    .modal h2 { font-size: 25px; margin: 17px 0 8px; }
+    .modal p { color: var(--muted); line-height: 1.6; font-size: 13px; }
+    .modal .field { margin-bottom: 12px; }
+    .modal .btn { width: 100%; margin-top: 6px; }
+    .demo-note { padding: 10px; border-radius: 9px; background: #fff5df; color: #795821; font-size: 11px; line-height: 1.6; margin: 12px 0; }
+    .auth-modes { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin: 18px 0; }
+    .auth-mode { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 10px 12px; background: transparent; color: var(--muted); font-weight: 800; }
+    .auth-mode.active { color: var(--green); border-color: var(--green); }
+    .catalog-pagination { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 22px; }
+    .catalog-pagination span { color: var(--muted); font-size: 13px; }
+    .cover img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
+    .request-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .badge.accepted { background:#e8f5ed; color:var(--green); }
+    .dashboard-grid { grid-template-columns:repeat(4,1fr); }
+    .notification-wrap { position:relative; }
+    .notification-count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; background:#cf503b; color:#fff; border-radius:99px; font-size:10px; }
+    .notification-count[hidden] { display:none; }
+    .notification-panel { position:absolute; top:calc(100% + 10px); right:0; width:min(360px,calc(100vw - 28px)); max-height:430px; overflow:auto; background:white; border:1px solid var(--line); border-radius:14px; padding:12px; box-shadow:var(--shadow); }
+    .notification-panel[hidden] { display:none; }
+    .notification-item { padding:11px; border-radius:10px; border-bottom:1px solid var(--line); font-size:12px; }
+    .notification-item.unread { background:var(--green-soft); }
+    .notification-item small { display:block; margin-top:4px; color:var(--muted); }
+    .section-label { color:var(--muted); font-size:12px; }
+    .book-form-image { display:grid; gap:8px; }
+    .image-preview { max-width:130px; max-height:160px; border-radius:10px; object-fit:cover; }
+    .loading { color:var(--muted); padding:22px; text-align:center; }
+    .details-modal { width:min(100%,560px); }
+    .details-cover { width:130px; height:175px; object-fit:cover; float:right; margin:0 0 15px 20px; border-radius:12px; background:var(--green-soft); }
+    .dashboard-list { display:grid; gap:8px; margin-top:16px; }
+    .dashboard-list .request { background:white; }
+    .toast { position: fixed; z-index: 30; right: 20px; bottom: 20px; max-width: calc(100% - 40px); background: #173f2d; color: white; padding: 13px 17px; border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .25s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media(max-width:950px) { .book-grid{grid-template-columns:repeat(3,minmax(0,1fr))} nav a{padding:8px;font-size:12px} .stats{grid-template-columns:repeat(2,1fr)} }
+    @media(max-width:1150px) {
+      .nav { flex-wrap: wrap; padding: 12px 15px; gap: 10px; }
+      .menu { display: block; margin-left: auto; border: 1px solid var(--line); background: white; border-radius: 9px; padding: 9px 12px; }
+      nav { display: none; order: 5; width: 100%; flex-direction: column; align-items: stretch; margin: 0; }
+      nav.open { display: flex; } nav a { padding: 12px; }
+      .nav-actions { order: 4; margin-left:auto; }
+      .hero { grid-template-columns: 1fr; padding: 30px 24px; }
+      .hero-art { font-size: 95px; }
+      .stats { gap: 8px; }
+      .stat { padding: 12px; gap: 8px; }
+      .stat strong { font-size: 21px; }
+      .stat-icon { width: 35px; height: 35px; font-size: 17px; }
+      .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split { grid-template-columns: 1fr; }
+      .how-grid { grid-template-columns: 1fr; }
+      .section-head { align-items: flex-start; flex-direction: column; }
+    }
+    @media(max-width: 480px) {
+      main { padding: 0 14px; }
+      .brand { font-size: 18px; }
+      .hero h1 { letter-spacing: -1px; }
+      .hero p { font-size: 14px; }
+      .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .book-grid { gap: 10px; }
+      .book { padding: 10px; }
+      .cover { height: 115px; font-size: 50px; }
+      .book h3 { font-size: 13px; }
+      .controls select { flex: 1; min-width: 125px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+      .panel { padding: 17px; }
+      .dashboard-grid { grid-template-columns:repeat(2,1fr); }
+      .request { align-items: flex-start; flex-direction: column; }
+      .notification-panel { right:-42px; }
+      .details-cover { float:none; display:block; margin:0 auto 15px; }
+    }
+    @media(prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a class="brand" href="#home"><span class="brand-icon">📚</span>BookBridge</a>
+      <button class="menu" id="menuBtn" aria-label="Toggle menu" aria-expanded="false">☰</button>
+      <nav id="navLinks">
+        <a href="#home">Home</a><a href="#library">Library</a><a href="#addbook">Add Book</a><a href="#exchange">Requests</a><a href="#dashboard">Dashboard</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="notification-wrap">
+          <button class="btn outline small" id="notificationBtn" type="button" aria-expanded="false" onclick="toggleNotifications()">Notifications <span class="notification-count" id="notificationCount" hidden>0</span></button>
+          <div class="notification-panel" id="notificationPanel" hidden></div>
+        </div>
+        <button class="btn soft small" id="accountBtn" onclick="openAuth()">Sign in</button>
+        <button class="btn primary small" onclick="goTo('addbook')">＋ Add Book</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div>
+        <span class="eyebrow">🌱 READ · SHARE · REPEAT</span>
+        <h1>Every book deserves <span>another story.</span></h1>
+        <p>Discover textbooks, share knowledge, and exchange books with fellow students. Make learning more affordable, accessible, and sustainable—one book at a time.</p>
+        <button class="btn primary" onclick="goTo('library')">Explore the Library →</button>
+        <button class="btn outline" onclick="goTo('exchange')">Book Exchange</button>
+      </div>
+      <div class="hero-art" aria-hidden="true">📚</div>
+    </section>
+
+    <div class="stats" aria-label="Live community statistics">
+      <div class="stat"><div class="stat-icon">📘</div><div><strong id="totalBooks">0</strong><span>Community listings</span></div></div>
+      <div class="stat"><div class="stat-icon">🔄</div><div><strong id="totalRequests">0</strong><span>Exchange requests</span></div></div>
+      <div class="stat"><div class="stat-icon">🤝</div><div><strong id="totalMembers">0</strong><span>Community members</span></div></div>
+      <div class="stat"><div class="stat-icon">✅</div><div><strong id="totalCompleted">0</strong><span>Completed exchanges</span></div></div>
+    </div>
+
+    <section class="content" id="discover">
+      <div class="section-head"><div><div class="kicker">Fresh from the shelves</div><h2>Recently listed</h2><p class="sub">New books shared by the BookBridge community.</p></div><button class="btn outline small" onclick="goTo('library')">Browse all books →</button></div>
+      <div class="book-grid" id="recentBooks"><div class="loading">Loading recent books…</div></div>
+    </section>
+    <section class="content" id="popular">
+      <div class="section-head"><div><div class="kicker">Community favourites</div><h2>Popular books</h2><p class="sub">Listings members have been requesting.</p></div></div>
+      <div class="book-grid" id="popularBooks"><div class="loading">Loading popular books…</div></div>
+    </section>
+
+    <section class="content" id="library">
+      <div class="section-head"><div><div class="kicker">The community library</div><h2>Find your next good read</h2><p class="sub">Search a large worldwide catalog. Request a copy when a community member has listed one.</p></div><span class="sub" id="resultCount">Loading community listings…</span></div>
+      <div class="controls">
+        <input class="field search" id="search" placeholder="🔍 Search books by title or author…" aria-label="Search title or author" oninput="queueCatalogSearch()">
+        <select class="field" id="category" aria-label="Filter category" onchange="renderBooks()">
+          <option value="All">All categories</option><option>Programming</option><option>Science</option><option>Literature</option><option>Education</option><option>Engineering</option><option>Other</option>
+        </select>
+        <select class="field" id="sort" aria-label="Sort books" onchange="renderBooks()">
+          <option value="recent">Recently added</option><option value="popular">Most requested</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option>
+        </select>
+      </div>
+      <div class="filters">
+        <button class="filter active" data-filter="All" onclick="setFilter('All',this)">All books</button>
+        <button class="filter" data-filter="Available" onclick="setFilter('Available',this)">Available</button>
+        <button class="filter" data-filter="Exchange" onclick="setFilter('Exchange',this)">For exchange</button>
+        <button class="filter" data-filter="Unavailable" onclick="setFilter('Unavailable',this)">Unavailable</button>
+      </div>
+      <div class="book-grid" id="books" aria-live="polite"></div>
+      <div class="catalog-pagination" id="catalogPagination" hidden><button class="btn outline small" id="previousPage" onclick="changeCatalogPage(catalogPage - 1)">← Previous</button><span id="pageLabel"></span><button class="btn outline small" id="nextPage" onclick="changeCatalogPage(catalogPage + 1)">Next →</button></div>
+    </section>
+
+    <section class="content" id="addbook">
+      <div class="section-head"><div><div class="kicker">Share what you have</div><h2>Put a book back in circulation</h2><p class="sub">Add a book you are willing to share or exchange.</p></div></div>
+      <div class="split">
+        <div class="panel">
+          <h3>➕ List a book</h3><p class="sub">Fill in the details. Your book will appear in the community library.</p>
+          <form id="bookForm">
+            <input id="bookId" type="hidden">
+            <div class="form-grid">
+              <div class="full"><label for="title">Book title *</label><input class="field" id="title" maxlength="100" placeholder="e.g. Programming in C" required></div>
+              <div class="full"><label for="author">Author *</label><input class="field" id="author" maxlength="80" placeholder="e.g. E. Balagurusamy" required></div>
+              <div class="full"><label for="description">Description</label><textarea class="field" id="description" rows="3" maxlength="1000" placeholder="Edition, condition, or sharing details (optional)"></textarea></div>
+              <div><label for="newCategory">Category</label><select class="field" id="newCategory"><option>Programming</option><option>Science</option><option>Literature</option><option>Education</option><option>Engineering</option><option>Other</option></select></div>
+              <div><label for="newStatus">Listing type</label><select class="field" id="newStatus"><option value="Exchange">For exchange</option><option value="Available">Available to borrow</option></select></div>
+              <div id="availabilityField" hidden><label for="newAvailability">Copy availability</label><select class="field" id="newAvailability"><option>Available</option><option>Unavailable</option></select></div>
+              <div class="full book-form-image"><label for="coverUpload">Cover image (PNG, JPEG or WebP, max 1 MB)</label><input class="field" id="coverUpload" type="file" accept="image/png,image/jpeg,image/webp"><img id="coverPreview" class="image-preview" alt="Selected cover preview" hidden><label id="removeCoverLabel" hidden><input id="removeCover" type="checkbox"> Remove current cover</label></div>
+            </div>
+            <div class="form-actions"><button class="btn primary" id="bookSubmit" type="submit">Add to library +</button><button class="btn soft" id="bookCancelEdit" type="button" onclick="resetBookForm()" hidden>Cancel edit</button><button class="btn outline" type="reset">Clear form</button></div>
+          </form>
+          <p class="notice">Your listings are shared with the BookBridge community.</p>
+        </div>
+        <div class="panel" style="background:linear-gradient(145deg,#edf8f0,#fff9ed)">
+          <div style="font-size:40px">💚</div><h3>Small action, big impact</h3>
+          <p class="sub">Sharing learning resources can help students reduce costs, discover useful material, and avoid unnecessary waste.</p>
+          <p>① <strong>List your book</strong><br><span class="sub">Add the title, author and category.</span></p>
+          <p>② <strong>Find a resource</strong><br><span class="sub">Search the student library.</span></p>
+          <p>③ <strong>Track your request</strong><br><span class="sub">View activity in the exchange centre.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="content" id="exchange">
+      <div class="section-head"><div><div class="kicker">Your activity</div><h2>Book exchange centre</h2><p class="sub">Manage requests you send and receive from the community.</p></div></div>
+      <div class="panel"><h3>Exchange activity</h3><div class="request-list" id="requests"><div class="loading">Sign in to load exchange activity.</div></div></div>
+      <div class="split" style="margin-top:18px">
+        <div class="panel">
+          <h3>Request a book we don't have</h3><p class="sub">Post a wanted request. We’ll notify you when a member lists that title.</p>
+          <form id="wantedForm">
+            <label for="wantedTitle">Book title *</label><input class="field" id="wantedTitle" maxlength="100" required placeholder="Title you’re looking for">
+            <label for="wantedAuthor">Author (optional)</label><input class="field" id="wantedAuthor" maxlength="80" placeholder="Author">
+            <label for="wantedCategory">Category</label><select class="field" id="wantedCategory"><option>Programming</option><option>Science</option><option>Literature</option><option>Education</option><option>Engineering</option><option>Other</option></select>
+            <label for="wantedNotes">Notes (optional)</label><textarea class="field" id="wantedNotes" maxlength="500" rows="2" placeholder="Edition or other details"></textarea>
+            <button class="btn primary" type="submit">Post book request</button>
+          </form>
+        </div>
+        <div class="panel"><h3>Books members are looking for</h3><div class="request-list" id="wantedRequests"><div class="loading">Loading wanted books…</div></div></div>
+      </div>
+    </section>
+
+    <section class="content" id="dashboard">
+      <div class="section-head"><div><div class="kicker">At a glance</div><h2>Student dashboard</h2><p class="sub">A summary of your community activity.</p></div><button class="btn soft small" onclick="exportData()">Export catalogue ↓</button></div>
+        <div class="form-actions"><button class="btn outline small" onclick="refreshData()">↻ Refresh activity</button><span class="notice">Your account activity is stored on the BookBridge server.</span></div>
+      <div class="panel">
+        <div class="dashboard-grid">
+          <div class="dash-tile"><strong id="myBooks">0</strong><p>Your listings</p></div>
+          <div class="dash-tile"><strong id="myRequests">0</strong><p>Requests sent</p></div>
+          <div class="dash-tile"><strong id="pendingRequests">0</strong><p>Pending requests</p></div>
+          <div class="dash-tile"><strong id="completedRequests">0</strong><p>Completed exchanges</p></div>
+        </div>
+        <h3>Your listings</h3><div class="dashboard-list" id="myListings"></div>
+      </div>
+    </section>
+
+    <section class="content" id="how">
+      <div class="section-head"><div><div class="kicker">Simple by design</div><h2>How BookBridge works</h2><p class="sub">A simple flow for a student-friendly book sharing system.</p></div></div>
+      <div class="how-grid">
+        <article class="how-card"><b>01</b><h3>Discover</h3><p>Browse the catalogue and search by book title, author, or category.</p></article>
+        <article class="how-card"><b>02</b><h3>List or request</h3><p>Share a copy, request an available listing, or post a wanted book request.</p></article>
+        <article class="how-card"><b>03</b><h3>Track activity</h3><p>Review your listed books and requests from the dashboard.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div><div class="brand" style="color:white"><span class="brand-icon">📚</span>BookBridge</div><p>A Digital Public Library and Book Exchange System concept designed to make learning resources easier to discover, share and reuse.</p></div>
+      <div><strong>Student community library · 2026</strong><p>Community · Knowledge · Sustainability<br>Shared book listings and exchange requests. Catalog metadata provided by Open Library.</p></div>
+    </div>
+    <div class="footer-bottom">© 2026 BookBridge · Digital Public Library and Book Exchange System</div>
+  </footer>
+
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" onclick="if(event.target===this)closeAuth()">
+    <div class="modal">
+      <button class="modal-close" aria-label="Close sign-in dialog" onclick="closeAuth()">×</button>
+      <div class="brand"><span class="brand-icon">📚</span>BookBridge</div>
+      <h2 id="authTitle">Welcome to BookBridge</h2><p id="authMessage">Sign in to list books and manage your exchanges.</p>
+      <div class="auth-modes" role="tablist" aria-label="Account action"><button type="button" class="auth-mode active" id="loginTab" onclick="setAuthMode('login')">Sign in</button><button type="button" class="auth-mode" id="registerTab" onclick="setAuthMode('register')">Create account</button></div>
+      <form id="authForm">
+        <div id="studentNameField"><label for="studentName">Display name</label><input class="field" id="studentName" maxlength="60" minlength="2" autocomplete="name" placeholder="e.g. Student"></div>
+        <label for="studentEmail">Email</label><input class="field" id="studentEmail" type="email" maxlength="254" autocomplete="email" placeholder="student@example.com" required>
+        <label for="studentPassword">Password</label><input class="field" id="studentPassword" type="password" minlength="10" maxlength="128" autocomplete="current-password" placeholder="At least 10 characters" required>
+        <button class="btn primary" id="authSubmit" type="submit">Sign in</button>
+      </form>
+      <button class="btn soft" style="width:100%;margin-top:9px" onclick="closeAuth()">Browse the library</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="detailsModal" role="dialog" aria-modal="true" aria-labelledby="detailsTitle" onclick="if(event.target===this)closeBookDetails()">
+    <div class="modal details-modal"><button class="modal-close" aria-label="Close book details" onclick="closeBookDetails()">×</button><div id="bookDetails"></div></div>
+  </div>
+
+  <script>
+    if (false) {
+    "use strict";
+    const BOOKS_KEY = "bb_books_v3";
+    const REQUESTS_KEY = "bb_requests_v3";
+    const PROFILE_KEY = "bb_demo_profile_v3";
+
+    const sampleBooks = [
+      {id:1,title:"Python Programming",author:"Reema Thareja",category:"Programming",status:"Exchange",icon:"🐍",tone:"green",mine:false},
+      {id:2,title:"Java: The Complete Reference",author:"Herbert Schildt",category:"Programming",status:"Available",icon:"☕",tone:"peach",mine:false},
+      {id:3,title:"Introduction to Algorithms",author:"Thomas H. Cormen",category:"Programming",status:"Exchange",icon:"💻",tone:"blue",mine:false},
+      {id:4,title:"A Brief History of Time",author:"Stephen Hawking",category:"Science",status:"Available",icon:"🌌",tone:"lilac",mine:false},
+      {id:5,title:"Wings of Fire",author:"A. P. J. Abdul Kalam",category:"Literature",status:"Exchange",icon:"🚀",tone:"yellow",mine:false},
+      {id:6,title:"The Alchemist",author:"Paulo Coelho",category:"Literature",status:"Available",icon:"✨",tone:"pink",mine:false},
+      {id:7,title:"Engineering Mathematics",author:"B. S. Grewal",category:"Education",status:"Exchange",icon:"📐",tone:"blue",mine:false},
+      {id:8,title:"Database System Concepts",author:"Abraham Silberschatz",category:"Programming",status:"Available",icon:"🗄️",tone:"green",mine:false}
+    ];
+
+    function readStorage(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : JSON.parse(value);
+      } catch (error) {
+        return fallback;
+      }
+    }
+
+    let books = readStorage(BOOKS_KEY, null);
+    if (!Array.isArray(books)) books = sampleBooks.map(book => ({...book}));
+    let requests = readStorage(REQUESTS_KEY, []);
+    if (!Array.isArray(requests)) requests = [];
+    let profile = readStorage(PROFILE_KEY, null);
+    let nextBookId = Math.max(0, ...books.map(book => Number(book.id) || 0)) + 1;
+    let activeFilter = "All";
+
+    function saveData() {
+      try {
+        localStorage.setItem(BOOKS_KEY, JSON.stringify(books));
+        localStorage.setItem(REQUESTS_KEY, JSON.stringify(requests));
+      } catch (error) {
+        showToast("Browser storage is unavailable; changes may not persist.");
+      }
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[char]);
+    }
+
+    function goTo(id) {
+      document.getElementById(id).scrollIntoView({behavior:"smooth"});
+      document.getElementById("navLinks").classList.remove("open");
+      document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
+    }
+
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      const nav = document.getElementById("navLinks");
+      const opened = nav.classList.toggle("open");
+      document.getElementById("menuBtn").setAttribute("aria-expanded", String(opened));
+    });
+    document.querySelectorAll("#navLinks a").forEach(link => link.addEventListener("click", () => {
+      document.getElementById("navLinks").classList.remove("open");
+      document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
+    }));
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+
+    function setFilter(status, button) {
+      activeFilter = status;
+      document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
+      renderBooks();
+    }
+
+    function clearFilters() {
+      document.getElementById("search").value = "";
+      document.getElementById("category").value = "All";
+      document.getElementById("sort").value = "recent";
+      activeFilter = "All";
+      document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item.dataset.filter === "All"));
+      renderBooks();
+    }
+
+    function renderBooks() {
+      const query = document.getElementById("search").value.toLowerCase().trim();
+      const category = document.getElementById("category").value;
+      const sort = document.getElementById("sort").value;
+      let filtered = books.filter(book =>
+        (book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query)) &&
+        (category === "All" || book.category === category) &&
+        (activeFilter === "All" || book.status === activeFilter)
+      );
+
+      if (sort === "title") filtered.sort((a,b) => a.title.localeCompare(b.title));
+      if (sort === "author") filtered.sort((a,b) => a.author.localeCompare(b.author));
+      if (sort === "recent") filtered.sort((a,b) => Number(b.id) - Number(a.id));
+
+      document.getElementById("resultCount").textContent = `${filtered.length} ${filtered.length === 1 ? "book" : "books"} found`;
+      const container = document.getElementById("books");
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty"><div style="font-size:35px">🔎</div><strong>No books found</strong><p>Try a different title, author, or filter.</p><button class="btn soft small" onclick="clearFilters()">Clear filters</button></div>`;
+      } else {
+        container.innerHTML = filtered.map(book => `
+          <article class="book">
+            <div class="cover ${escapeHTML(book.tone || "green")}">${escapeHTML(book.icon || "📘")}</div>
+            <h3>${escapeHTML(book.title)}</h3>
+            <div class="author">by ${escapeHTML(book.author)}</div>
+            <div class="book-meta"><span class="tag">${escapeHTML(book.category)}</span><span class="status">${book.status === "Exchange" ? "↔ For exchange" : "● Available"}</span></div>
+            <button class="btn ${book.mine ? "soft" : "primary"}" onclick="requestBook(${Number(book.id)})">${book.mine ? "Your listing" : "Request book →"}</button>
+          </article>
+        `).join("");
+      }
+      updateDashboard();
+    }
+
+    function requestBook(id) {
+      const book = books.find(item => Number(item.id) === Number(id));
+      if (!book) return;
+      if (book.mine) { showToast("You cannot request your own listing."); return; }
+      if (requests.some(item => Number(item.bookId) === Number(id))) {
+        showToast("You have already requested this book in the demo.");
+        return;
+      }
+      requests.unshift({id:Date.now(), bookId:book.id, title:book.title, status:"Pending", createdAt:new Date().toISOString()});
+      saveData();
+      renderRequests();
+      updateDashboard();
+      showToast(`Demo request added for "${book.title}".`);
+    }
+
+    function renderRequests() {
+      const container = document.getElementById("requests");
+      if (!requests.length) {
+        container.innerHTML = `<div class="empty"><div style="font-size:35px">📭</div><strong>No requests yet</strong><p>Explore the library and request a book to see it here.</p></div>`;
+        return;
+      }
+      container.innerHTML = requests.map(request => `
+        <div class="request">
+          <div><strong>${escapeHTML(request.title)}</strong><small>Request #${escapeHTML(request.id)} · Demo activity</small></div>
+          <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><span class="badge">${escapeHTML(request.status || "Pending")}</span><button class="btn soft small" onclick="cancelRequest(${Number(request.id)})">Cancel</button></div>
+        </div>
+      `).join("");
+    }
+
+    function cancelRequest(id) {
+      requests = requests.filter(request => Number(request.id) !== Number(id));
+      saveData();
+      renderRequests();
+      updateDashboard();
+      showToast("Request removed from the demo.");
+    }
+
+    document.getElementById("bookForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const author = document.getElementById("author").value.trim();
+      if (!title || !author) {
+        showToast("Please enter a book title and author.");
+        return;
+      }
+      const category = document.getElementById("newCategory").value;
+      const tones = ["green","peach","blue","lilac","yellow","pink"];
+      books.unshift({
+        id: nextBookId++, title, author, category,
+        status: document.getElementById("newStatus").value,
+        icon: ({Programming:"💻",Science:"🔬",Literature:"📖",Education:"🎓",Engineering:"⚙️",Other:"📘"})[category] || "📘",
+        tone: tones[Math.floor(Math.random() * tones.length)],
+        mine: true
+      });
+      saveData();
+      this.reset();
+      clearFilters();
+      renderRequests();
+      showToast("Book added to your local library.");
+      goTo("library");
+    });
+
+    function updateDashboard() {
+      document.getElementById("totalBooks").textContent = books.length;
+      document.getElementById("totalRequests").textContent = requests.length;
+      document.getElementById("myBooks").textContent = books.filter(book => book.mine).length;
+      document.getElementById("myRequests").textContent = requests.length;
+      document.getElementById("listed").textContent = books.length;
+    }
+
+    function openAuth() {
+      document.getElementById("authModal").classList.add("show");
+      document.getElementById("studentName").focus();
+    }
+    function closeAuth() { document.getElementById("authModal").classList.remove("show"); }
+
+    document.getElementById("authForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+      const name = document.getElementById("studentName").value.trim();
+      const email = document.getElementById("studentEmail").value.trim();
+      if (!name || !email) return;
+      profile = {name, email};
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (error) {}
+      renderProfile();
+      closeAuth();
+      showToast("Demo profile saved. This is not a real account.");
+    });
+
+    function renderProfile() {
+      const button = document.getElementById("accountBtn");
+      if (profile && profile.name) {
+        button.textContent = `Hi, ${profile.name.split(/\s+/)[0]}`;
+        button.title = "Click to sign out of the demo profile";
+        button.onclick = () => {
+          if (confirm(`Demo profile: ${profile.name} (${profile.email}). Sign out?`)) {
+            profile = null;
+            try { localStorage.removeItem(PROFILE_KEY); } catch (error) {}
+            renderProfile();
+            showToast("Signed out of the demo profile.");
+          }
+        };
+      } else {
+        button.textContent = "Sign in";
+        button.title = "Open demo sign-in";
+        button.onclick = openAuth;
+      }
+    }
+
+    function exportData() {
+      const data = {project:"BookBridge demo", exportedAt:new Date().toISOString(), books, requests};
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "bookbridge-demo-data.json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      showToast("Demo data export started.");
+    }
+
+    function resetDemo() {
+      if (!confirm("Reset this browser's BookBridge demo data? Your added books and requests will be removed.")) return;
+      books = sampleBooks.map(book => ({...book}));
+      requests = [];
+      nextBookId = 9;
+      saveData();
+      clearFilters();
+      renderRequests();
+      updateDashboard();
+      showToast("Demo data reset to sample books.");
+    }
+
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closeAuth(); });
+    renderProfile();
+    renderBooks();
+    renderRequests();
+    updateDashboard();
+    }
+  </script>
+  <script src="/app.js"></script>
+</body>
+</html>
