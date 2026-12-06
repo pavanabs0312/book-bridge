@@ -44,8 +44,17 @@
     const resetForm = document.getElementById("resetForm");
     const statusBox = document.getElementById("status");
     const token = new URLSearchParams(location.search).get("token");
-    const showStatus = (message, isError = false) => {
+    const showStatus = (message, isError = false, devMailboxUrl = "") => {
       statusBox.textContent = message;
+      if (!isError && devMailboxUrl === "/dev/mailbox") {
+        statusBox.append(document.createTextNode(" "));
+        const link = document.createElement("a");
+        link.href = "/dev/mailbox";
+        link.style.color = "#28593d";
+        link.style.fontWeight = "800";
+        link.textContent = "Open Local Dev Mailbox →";
+        statusBox.append(link);
+      }
       statusBox.classList.toggle("error", isError);
       statusBox.hidden = false;
     };
@@ -70,16 +79,16 @@
     requestForm.addEventListener("submit", async event => {
       event.preventDefault();
       try {
-        await send("/api/forgot-password", { email: document.getElementById("email").value.trim() });
-        showStatus("If an active account matches that email, a reset link has been sent.");
+        const data = await send("/api/forgot-password", { email: document.getElementById("email").value.trim() });
+        showStatus("If an active account matches that email, a reset link has been sent.", false, data.devMailboxUrl);
       } catch (error) {
         showStatus(error.message, true);
       }
     });
     document.getElementById("resendVerification").addEventListener("click", async () => {
       try {
-        await send("/api/resend-verification", { email: document.getElementById("email").value.trim() });
-        showStatus("If the account needs verification, an email has been sent.");
+        const data = await send("/api/resend-verification", { email: document.getElementById("email").value.trim() });
+        showStatus("If the account needs verification, an email has been sent.", false, data.devMailboxUrl);
       } catch (error) {
         showStatus(error.message, true);
       }

@@ -93,6 +93,7 @@
     <div class="topbar-inner">
       <a class="brand" href="/"><span class="brand-icon">📚</span>BookBridge <span class="muted">Admin</span></a>
       <div class="top-actions" id="adminTopActions" hidden>
+        <a class="btn btn-outline" href="/">← Back to Library</a>
         <span class="admin-name" id="adminName"></span>
         <button class="btn btn-outline" id="logoutButton" type="button">Sign out</button>
       </div>
@@ -107,6 +108,8 @@
         <div class="field"><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" required></div>
         <div class="field"><label for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
         <button class="btn btn-primary full" type="submit">Sign in securely</button>
+        <button class="btn btn-soft full" id="fillDemoAdmin" type="button" style="margin-top:10px" hidden>Fill demo admin credentials</button>
+        <a class="btn btn-outline full" href="/" style="margin-top:10px">← Back to BookBridge</a>
         <div class="message" id="loginMessage" role="status" hidden></div>
       </form>
     </section>

@@ -5,11 +5,26 @@ BookBridge lets members search a large public book catalog, list copies they can
 ## Run locally
 
 1. Install Node.js 24.18.0 or later.
-2. Copy `.env.example` to `.env` if you need local configuration.
-3. In this folder, run `npm start`.
-4. Open `http://localhost:3000`.
+2. Install dependencies if needed (`npm install`) and copy `.env.example` to `.env` for local configuration.
+3. Optional (recommended for a fresh demo): populate sample community books, reviews, exchanges, and demo accounts:
+
+```powershell
+npm run seed
+```
+
+4. In this folder, run `npm start`.
+5. Open `http://localhost:3000`.
 
 The app creates its SQLite database at `data/bookbridge.sqlite`. Set `DATABASE_PATH` to move it. Keep the server running while using the site; opening `index.html` directly or serving it with a static-only preview will not run the API.
+
+## Demo accounts (after `npm run seed`)
+
+- **Students** (password: `StudentPass@2026`):
+  - `aarav@bookbridge.local`
+  - `diya@bookbridge.local`
+  - `rohan@bookbridge.local`
+- **Administrator** (`/admin`, password: `AdminPass@2026`):
+  - `admin@bookbridge.local`
 
 ## Features
 
@@ -34,7 +49,9 @@ Cover images are validated PNG, JPEG, or WebP files up to 1 MB. They are stored 
 
 ## Configure email
 
-Email verification, password recovery, and queued exchange emails require an SMTP account. Copy `.env.example` to `.env` for local development, then set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, and `APP_BASE_URL`. On Render, set the same values in the service's environment settings; do not commit `.env` or put credentials in frontend files. `APP_BASE_URL` must be the public HTTPS service URL in production. SMTP is delivered by Nodemailer using TLS; no email provider credentials are included in this repository.
+In local development (`NODE_ENV` not set to `production`), if no SMTP credentials are set in `.env`, BookBridge automatically enables the **Local Dev Mailbox** at `http://localhost:3000/dev/mailbox`. Verification links, password resets, and exchange notifications are captured there and logged to the server console so account registration and recovery work out of the box.
+
+For real email delivery (required in production), set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, and `APP_BASE_URL` in `.env` (or in your Render service environment settings). Do not commit `.env` or put credentials in frontend files. `APP_BASE_URL` must be the public HTTPS service URL in production. SMTP is delivered by Nodemailer using TLS; no email provider credentials are included in this repository.
 
 Wanted-book match emails are optional and disabled by default; set `EMAIL_WANTED_MATCHES=true` to enable them. Exchange email notifications use a SQLite outbox with retry/backoff. If SMTP is unavailable, in-app notifications continue and delivery failures are logged.
 
@@ -53,3 +70,17 @@ The command uses `DATABASE_PATH` from the process environment or `.env`; on the 
 The included `render.yaml` describes a Node web service with a persistent disk for the SQLite database and cover images. Push this folder to a GitHub repository, then create a Render service from that Blueprint. The service uses Node 24 and needs its persistent disk to retain accounts, books, requests, notifications, and covers across restarts. Render will provide a public URL after deployment.
 
 Set the SMTP variables and `APP_BASE_URL` in the Render dashboard before accepting registrations. Netlify's static hosting alone cannot run this Node/SQLite backend; deploy the full application to a Node host such as Render.
+
+## Architecture & Database Schema
+
+- **Backend**: Native Node.js `http` server ([server.js](server.js)), built-in `node:sqlite` (`DatabaseSync`) initialized via [db-init.js](db-init.js), and [mailer.js](mailer.js) (Nodemailer for SMTP + Local Dev Mailbox fallback in development).
+- **Frontend**: Vanilla HTML/CSS/JavaScript ([index.html](index.html), [app.js](app.js), [admin.html](admin.html), [admin.js](admin.js), [verify-email.html](verify-email.html), [account-recovery.html](account-recovery.html), [dev-mailbox.html](dev-mailbox.html)).
+- **SQLite Tables** (17 tables in `db-init.js`):
+  - `users`, `sessions`, `email_verification_tokens`, `password_reset_tokens`
+  - `books`, `requests` (book exchange workflow), `conversations`, `messages`
+  - `book_requests` (wanted-book requests), `wishlists`, `reviews`, `book_views`
+  - `notifications`, `reports`, `admin_audit_log`, `email_outbox`, `dev_emails`
+- **Security Controls**:
+  - `crypto.scrypt` password hashing with per-user random salt and constant-time comparison (`crypto.timingSafeEqual`).
+  - `HttpOnly`, `SameSite=Lax` session cookies backed by SHA-256 token hashes.
+  - Same-origin check on state-changing requests (`POST`, `PATCH`, `DELETE`), Content-Security-Policy headers, rate limiting on authentication endpoints, and magic-byte validation for cover uploads (PNG/JPEG/WebP up to 1 MB).

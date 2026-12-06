@@ -2,6 +2,7 @@ const fs = require("node:fs/promises");
 const nodemailer = require("nodemailer");
 
 let transport;
+let localSink = null;
 
 function isConfigured() {
   if (process.env.NODE_ENV === "test" && process.env.TEST_EMAIL_CAPTURE_PATH) return true;
@@ -13,6 +14,18 @@ function isConfigured() {
     process.env.MAIL_FROM &&
     (process.env.APP_BASE_URL || process.env.NODE_ENV !== "production")
   );
+}
+
+function isLocalMailboxEnabled() {
+  return !isConfigured() && process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test";
+}
+
+function canDeliver() {
+  return isConfigured() || isLocalMailboxEnabled();
+}
+
+function setLocalSink(handler) {
+  localSink = typeof handler === "function" ? handler : null;
 }
 
 function appUrl(pathname, parameters = {}) {
@@ -36,6 +49,11 @@ async function sendEmail({ to, subject, text }) {
     await fs.appendFile(process.env.TEST_EMAIL_CAPTURE_PATH, `${JSON.stringify({ to, subject, text })}\n`, "utf8");
     return { accepted: [to], messageId: "test-capture" };
   }
+  if (isLocalMailboxEnabled()) {
+    if (localSink) await localSink({ to, subject, text });
+    console.info(`[Local Dev Mailbox] To: ${to} | Subject: ${subject}\n${text}\n`);
+    return { accepted: [to], messageId: "local-dev-mailbox" };
+  }
   if (!isConfigured()) {
     throw new Error("SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, and APP_BASE_URL.");
   }
@@ -58,4 +76,4 @@ async function sendEmail({ to, subject, text }) {
   });
 }
 
-module.exports = { appUrl, isConfigured, sendEmail };
+module.exports = { appUrl, canDeliver, isConfigured, isLocalMailboxEnabled, sendEmail, setLocalSink };

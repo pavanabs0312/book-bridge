@@ -251,21 +251,6 @@
       <div class="hero-art" aria-hidden="true">📚</div>
     </section>
 
-    <section class="content" id="messages">
-      <div class="section-head"><div><div class="kicker">Exchange conversations</div><h2>Messages</h2><p class="sub">Coordinate accepted exchanges here. Personal contact details are not shown.</p></div></div>
-      <div class="messages-layout">
-        <div class="conversation-list" id="conversationList"><div class="empty">Sign in to view your exchange conversations.</div></div>
-        <div class="chat-panel">
-          <div class="chat-header" id="chatHeader"><strong>Select a conversation</strong><small>Messages are available after an exchange is accepted.</small></div>
-          <div class="message-history" id="messageHistory"><div class="empty">Your accepted exchange conversations will appear here.</div></div>
-          <form class="message-form" id="messageForm" hidden>
-            <textarea id="messageComposer" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message"></textarea>
-            <button class="btn primary" type="submit">Send</button>
-          </form>
-        </div>
-      </div>
-    </section>
-
     <div class="stats" aria-label="Live community statistics">
       <div class="stat"><div class="stat-icon">📘</div><div><strong id="totalBooks">0</strong><span>Community listings</span></div></div>
       <div class="stat"><div class="stat-icon">🔄</div><div><strong id="totalRequests">0</strong><span>Exchange requests</span></div></div>
@@ -362,6 +347,21 @@
       </div>
     </section>
 
+    <section class="content" id="messages">
+      <div class="section-head"><div><div class="kicker">Exchange conversations</div><h2>Messages</h2><p class="sub">Coordinate accepted exchanges here. Personal contact details are not shown.</p></div></div>
+      <div class="messages-layout">
+        <div class="conversation-list" id="conversationList"><div class="empty">Sign in to view your exchange conversations.</div></div>
+        <div class="chat-panel">
+          <div class="chat-header" id="chatHeader"><strong>Select a conversation</strong><small>Messages are available after an exchange is accepted.</small></div>
+          <div class="message-history" id="messageHistory"><div class="empty">Your accepted exchange conversations will appear here.</div></div>
+          <form class="message-form" id="messageForm" hidden>
+            <textarea id="messageComposer" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message"></textarea>
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <section class="content" id="dashboard">
       <div class="section-head"><div><div class="kicker">At a glance</div><h2>Student dashboard</h2><p class="sub">A summary of your community activity.</p></div><button class="btn soft small" onclick="exportData()">Export catalogue ↓</button></div>
         <div class="form-actions"><button class="btn outline small" onclick="refreshData()">↻ Refresh activity</button><span class="notice">Your account activity is stored on the BookBridge server.</span></div>
@@ -406,6 +406,15 @@
         <label for="studentPassword">Password</label><input class="field" id="studentPassword" type="password" minlength="10" maxlength="128" autocomplete="current-password" placeholder="At least 10 characters" required>
         <button class="btn primary" id="authSubmit" type="submit">Sign in</button>
       </form>
+      <div class="demo-note" id="authDevNotice" hidden></div>
+      <div class="demo-note" id="demoAccountsBox" hidden>
+        <strong>Local demo accounts</strong> (password: <code>StudentPass@2026</code>):
+        <div class="form-actions" style="margin-top:8px">
+          <button class="btn outline small" type="button" style="width:auto;margin-top:0" onclick="fillDemoAccount('aarav@bookbridge.local')">Aarav</button>
+          <button class="btn outline small" type="button" style="width:auto;margin-top:0" onclick="fillDemoAccount('diya@bookbridge.local')">Diya</button>
+          <button class="btn outline small" type="button" style="width:auto;margin-top:0" onclick="fillDemoAccount('rohan@bookbridge.local')">Rohan</button>
+        </div>
+      </div>
       <a href="/account-recovery" id="forgotPasswordLink" style="display:block;margin-top:12px;color:var(--green);font-size:13px;font-weight:700">Forgot password?</a>
       <button class="btn soft" style="width:100%;margin-top:9px" onclick="closeAuth()">Browse the library</button>
     </div>
@@ -415,269 +424,6 @@
     <div class="modal details-modal"><button class="modal-close" aria-label="Close book details" onclick="closeBookDetails()">×</button><div id="bookDetails"></div></div>
   </div>
 
-  <script>
-    if (false) {
-    "use strict";
-    const BOOKS_KEY = "bb_books_v3";
-    const REQUESTS_KEY = "bb_requests_v3";
-    const PROFILE_KEY = "bb_demo_profile_v3";
-
-    const sampleBooks = [
-      {id:1,title:"Python Programming",author:"Reema Thareja",category:"Programming",status:"Exchange",icon:"🐍",tone:"green",mine:false},
-      {id:2,title:"Java: The Complete Reference",author:"Herbert Schildt",category:"Programming",status:"Available",icon:"☕",tone:"peach",mine:false},
-      {id:3,title:"Introduction to Algorithms",author:"Thomas H. Cormen",category:"Programming",status:"Exchange",icon:"💻",tone:"blue",mine:false},
-      {id:4,title:"A Brief History of Time",author:"Stephen Hawking",category:"Science",status:"Available",icon:"🌌",tone:"lilac",mine:false},
-      {id:5,title:"Wings of Fire",author:"A. P. J. Abdul Kalam",category:"Literature",status:"Exchange",icon:"🚀",tone:"yellow",mine:false},
-      {id:6,title:"The Alchemist",author:"Paulo Coelho",category:"Literature",status:"Available",icon:"✨",tone:"pink",mine:false},
-      {id:7,title:"Engineering Mathematics",author:"B. S. Grewal",category:"Education",status:"Exchange",icon:"📐",tone:"blue",mine:false},
-      {id:8,title:"Database System Concepts",author:"Abraham Silberschatz",category:"Programming",status:"Available",icon:"🗄️",tone:"green",mine:false}
-    ];
-
-    function readStorage(key, fallback) {
-      try {
-        const value = localStorage.getItem(key);
-        return value === null ? fallback : JSON.parse(value);
-      } catch (error) {
-        return fallback;
-      }
-    }
-
-    let books = readStorage(BOOKS_KEY, null);
-    if (!Array.isArray(books)) books = sampleBooks.map(book => ({...book}));
-    let requests = readStorage(REQUESTS_KEY, []);
-    if (!Array.isArray(requests)) requests = [];
-    let profile = readStorage(PROFILE_KEY, null);
-    let nextBookId = Math.max(0, ...books.map(book => Number(book.id) || 0)) + 1;
-    let activeFilter = "All";
-
-    function saveData() {
-      try {
-        localStorage.setItem(BOOKS_KEY, JSON.stringify(books));
-        localStorage.setItem(REQUESTS_KEY, JSON.stringify(requests));
-      } catch (error) {
-        showToast("Browser storage is unavailable; changes may not persist.");
-      }
-    }
-
-    function escapeHTML(value) {
-      return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-      })[char]);
-    }
-
-    function goTo(id) {
-      document.getElementById(id).scrollIntoView({behavior:"smooth"});
-      document.getElementById("navLinks").classList.remove("open");
-      document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
-    }
-
-    document.getElementById("menuBtn").addEventListener("click", () => {
-      const nav = document.getElementById("navLinks");
-      const opened = nav.classList.toggle("open");
-      document.getElementById("menuBtn").setAttribute("aria-expanded", String(opened));
-    });
-    document.querySelectorAll("#navLinks a").forEach(link => link.addEventListener("click", () => {
-      document.getElementById("navLinks").classList.remove("open");
-      document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
-    }));
-
-    function showToast(message) {
-      const toast = document.getElementById("toast");
-      toast.textContent = message;
-      toast.classList.add("show");
-      clearTimeout(showToast.timer);
-      showToast.timer = setTimeout(() => toast.classList.remove("show"), 3000);
-    }
-
-    function setFilter(status, button) {
-      activeFilter = status;
-      document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
-      renderBooks();
-    }
-
-    function clearFilters() {
-      document.getElementById("search").value = "";
-      document.getElementById("category").value = "All";
-      document.getElementById("sort").value = "recent";
-      activeFilter = "All";
-      document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item.dataset.filter === "All"));
-      renderBooks();
-    }
-
-    function renderBooks() {
-      const query = document.getElementById("search").value.toLowerCase().trim();
-      const category = document.getElementById("category").value;
-      const sort = document.getElementById("sort").value;
-      let filtered = books.filter(book =>
-        (book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query)) &&
-        (category === "All" || book.category === category) &&
-        (activeFilter === "All" || book.status === activeFilter)
-      );
-
-      if (sort === "title") filtered.sort((a,b) => a.title.localeCompare(b.title));
-      if (sort === "author") filtered.sort((a,b) => a.author.localeCompare(b.author));
-      if (sort === "recent") filtered.sort((a,b) => Number(b.id) - Number(a.id));
-
-      document.getElementById("resultCount").textContent = `${filtered.length} ${filtered.length === 1 ? "book" : "books"} found`;
-      const container = document.getElementById("books");
-
-      if (!filtered.length) {
-        container.innerHTML = `<div class="empty"><div style="font-size:35px">🔎</div><strong>No books found</strong><p>Try a different title, author, or filter.</p><button class="btn soft small" onclick="clearFilters()">Clear filters</button></div>`;
-      } else {
-        container.innerHTML = filtered.map(book => `
-          <article class="book">
-            <div class="cover ${escapeHTML(book.tone || "green")}">${escapeHTML(book.icon || "📘")}</div>
-            <h3>${escapeHTML(book.title)}</h3>
-            <div class="author">by ${escapeHTML(book.author)}</div>
-            <div class="book-meta"><span class="tag">${escapeHTML(book.category)}</span><span class="status">${book.status === "Exchange" ? "↔ For exchange" : "● Available"}</span></div>
-            <button class="btn ${book.mine ? "soft" : "primary"}" onclick="requestBook(${Number(book.id)})">${book.mine ? "Your listing" : "Request book →"}</button>
-          </article>
-        `).join("");
-      }
-      updateDashboard();
-    }
-
-    function requestBook(id) {
-      const book = books.find(item => Number(item.id) === Number(id));
-      if (!book) return;
-      if (book.mine) { showToast("You cannot request your own listing."); return; }
-      if (requests.some(item => Number(item.bookId) === Number(id))) {
-        showToast("You have already requested this book in the demo.");
-        return;
-      }
-      requests.unshift({id:Date.now(), bookId:book.id, title:book.title, status:"Pending", createdAt:new Date().toISOString()});
-      saveData();
-      renderRequests();
-      updateDashboard();
-      showToast(`Demo request added for "${book.title}".`);
-    }
-
-    function renderRequests() {
-      const container = document.getElementById("requests");
-      if (!requests.length) {
-        container.innerHTML = `<div class="empty"><div style="font-size:35px">📭</div><strong>No requests yet</strong><p>Explore the library and request a book to see it here.</p></div>`;
-        return;
-      }
-      container.innerHTML = requests.map(request => `
-        <div class="request">
-          <div><strong>${escapeHTML(request.title)}</strong><small>Request #${escapeHTML(request.id)} · Demo activity</small></div>
-          <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap"><span class="badge">${escapeHTML(request.status || "Pending")}</span><button class="btn soft small" onclick="cancelRequest(${Number(request.id)})">Cancel</button></div>
-        </div>
-      `).join("");
-    }
-
-    function cancelRequest(id) {
-      requests = requests.filter(request => Number(request.id) !== Number(id));
-      saveData();
-      renderRequests();
-      updateDashboard();
-      showToast("Request removed from the demo.");
-    }
-
-    document.getElementById("bookForm").addEventListener("submit", function(event) {
-      event.preventDefault();
-      const title = document.getElementById("title").value.trim();
-      const author = document.getElementById("author").value.trim();
-      if (!title || !author) {
-        showToast("Please enter a book title and author.");
-        return;
-      }
-      const category = document.getElementById("newCategory").value;
-      const tones = ["green","peach","blue","lilac","yellow","pink"];
-      books.unshift({
-        id: nextBookId++, title, author, category,
-        status: document.getElementById("newStatus").value,
-        icon: ({Programming:"💻",Science:"🔬",Literature:"📖",Education:"🎓",Engineering:"⚙️",Other:"📘"})[category] || "📘",
-        tone: tones[Math.floor(Math.random() * tones.length)],
-        mine: true
-      });
-      saveData();
-      this.reset();
-      clearFilters();
-      renderRequests();
-      showToast("Book added to your local library.");
-      goTo("library");
-    });
-
-    function updateDashboard() {
-      document.getElementById("totalBooks").textContent = books.length;
-      document.getElementById("totalRequests").textContent = requests.length;
-      document.getElementById("myBooks").textContent = books.filter(book => book.mine).length;
-      document.getElementById("myRequests").textContent = requests.length;
-      document.getElementById("listed").textContent = books.length;
-    }
-
-    function openAuth() {
-      document.getElementById("authModal").classList.add("show");
-      document.getElementById("studentName").focus();
-    }
-    function closeAuth() { document.getElementById("authModal").classList.remove("show"); }
-
-    document.getElementById("authForm").addEventListener("submit", function(event) {
-      event.preventDefault();
-      const name = document.getElementById("studentName").value.trim();
-      const email = document.getElementById("studentEmail").value.trim();
-      if (!name || !email) return;
-      profile = {name, email};
-      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (error) {}
-      renderProfile();
-      closeAuth();
-      showToast("Demo profile saved. This is not a real account.");
-    });
-
-    function renderProfile() {
-      const button = document.getElementById("accountBtn");
-      if (profile && profile.name) {
-        button.textContent = `Hi, ${profile.name.split(/\s+/)[0]}`;
-        button.title = "Click to sign out of the demo profile";
-        button.onclick = () => {
-          if (confirm(`Demo profile: ${profile.name} (${profile.email}). Sign out?`)) {
-            profile = null;
-            try { localStorage.removeItem(PROFILE_KEY); } catch (error) {}
-            renderProfile();
-            showToast("Signed out of the demo profile.");
-          }
-        };
-      } else {
-        button.textContent = "Sign in";
-        button.title = "Open demo sign-in";
-        button.onclick = openAuth;
-      }
-    }
-
-    function exportData() {
-      const data = {project:"BookBridge demo", exportedAt:new Date().toISOString(), books, requests};
-      const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "bookbridge-demo-data.json";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-      showToast("Demo data export started.");
-    }
-
-    function resetDemo() {
-      if (!confirm("Reset this browser's BookBridge demo data? Your added books and requests will be removed.")) return;
-      books = sampleBooks.map(book => ({...book}));
-      requests = [];
-      nextBookId = 9;
-      saveData();
-      clearFilters();
-      renderRequests();
-      updateDashboard();
-      showToast("Demo data reset to sample books.");
-    }
-
-    document.addEventListener("keydown", event => { if (event.key === "Escape") closeAuth(); });
-    renderProfile();
-    renderBooks();
-    renderRequests();
-    updateDashboard();
-    }
-  </script>
   <script src="/app.js"></script>
 </body>
 </html>

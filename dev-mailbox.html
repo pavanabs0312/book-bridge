@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Dev Mailbox · BookBridge</title>
+  <style>
+    :root { --green:#176b4d; --green-dark:#104633; --green-soft:#e8f5ed; --ink:#1e3027; --muted:#68786e; --line:#e0e9e2; --paper:#f7faf7; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--paper); }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px 18px 60px; }
+    main { max-width:860px; margin:auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:9px; color:var(--green); font-size:20px; font-weight:800; text-decoration:none; }
+    .eyebrow { color:var(--green); font-size:11px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; }
+    h1 { margin:6px 0 8px; font-size:28px; letter-spacing:-.03em; }
+    .sub { color:var(--muted); font-size:14px; margin:0; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .btn { border:0; border-radius:10px; padding:10px 14px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+    .primary { background:var(--green); color:#fff; }
+    .primary:hover { background:var(--green-dark); }
+    .outline { background:#fff; border:1px solid var(--line); color:var(--ink); }
+    .soft { background:var(--green-soft); color:var(--green); }
+    .list { display:grid; gap:14px; margin-top:20px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 6px 20px rgba(22,65,44,.05); }
+    .card-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+    .card h2 { margin:0; font-size:16px; }
+    .meta { color:var(--muted); font-size:12px; }
+    .body { margin:10px 0 0; white-space:pre-wrap; font-size:13px; color:#364a3e; background:#f8fbf8; border:1px solid var(--line); border-radius:10px; padding:12px; overflow-wrap:anywhere; }
+    .card-actions { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+    .empty { text-align:center; padding:42px 20px; background:#fff; border:1px dashed #cddbd0; border-radius:16px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <a class="brand" href="/">📚 BookBridge</a>
+        <span class="eyebrow">Development mode</span>
+        <h1>Local Dev Mailbox</h1>
+        <p class="sub">Emails captured locally when no external SMTP server is configured.</p>
+      </div>
+      <div class="actions">
+        <a class="btn outline" href="/">← Back to BookBridge</a>
+        <button class="btn soft" id="refreshBtn" type="button">↻ Refresh</button>
+        <button class="btn outline" id="clearBtn" type="button">Clear mailbox</button>
+      </div>
+    </header>
+    <div id="mailboxList" class="list"><div class="empty">Loading captured emails…</div></div>
+  </main>
+  <script>
+    const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[ch]);
+
+    function extractActionLink(text) {
+      const match = String(text || "").match(/https?:\/\/\S+/);
+      if (!match) return "";
+      try {
+        const parsed = new URL(match[0]);
+        if (parsed.origin === location.origin && ["/verify-email", "/account-recovery"].includes(parsed.pathname)) {
+          return parsed.pathname + parsed.search;
+        }
+      } catch {}
+      return "";
+    }
+
+    async function loadMailbox() {
+      const container = document.getElementById("mailboxList");
+      try {
+        const response = await fetch("/api/dev/mailbox", { credentials: "same-origin" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load mailbox.");
+        if (!data.emails.length) {
+          container.innerHTML = `<div class="empty"><strong>Mailbox is empty</strong><p>Register a student account, request a password reset, or trigger an exchange notification to see captured emails here.</p></div>`;
+          return;
+        }
+        container.innerHTML = data.emails.map(email => {
+          const actionLink = extractActionLink(email.body);
+          const time = new Date(`${String(email.createdAt).replace(" ", "T")}Z`).toLocaleString();
+          return `
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2>${escapeHTML(email.subject)}</h2>
+                  <div class="meta">To: <strong>${escapeHTML(email.recipient)}</strong></div>
+                </div>
+                <div class="meta">${escapeHTML(time)}</div>
+              </div>
+              <pre class="body">${escapeHTML(email.body)}</pre>
+              ${actionLink ? `<div class="card-actions"><a class="btn primary" href="${escapeHTML(actionLink)}">Open verification / reset link →</a></div>` : ""}
+            </article>
+          `;
+        }).join("");
+      } catch (error) {
+        container.innerHTML = `<div class="empty">${escapeHTML(error.message)}</div>`;
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadMailbox);
+    document.getElementById("clearBtn").addEventListener("click", async () => {
+      await fetch("/api/dev/mailbox", { method: "DELETE", credentials: "same-origin" });
+      loadMailbox();
+    });
+    loadMailbox();
+  </script>
+</body>
+</html>

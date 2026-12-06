@@ -375,6 +375,18 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 });
 
 initializeDates();
+adminApi("/api/me")
+  .then(me => {
+    const demoButton = document.getElementById("fillDemoAdmin");
+    if (demoButton && me.devMode) {
+      demoButton.hidden = false;
+      demoButton.addEventListener("click", () => {
+        document.getElementById("adminEmail").value = "admin@bookbridge.local";
+        document.getElementById("adminPassword").value = "AdminPass@2026";
+      });
+    }
+  })
+  .catch(() => {});
 adminApi("/api/admin/me")
   .then(result => showAdmin(result.user))
   .catch(error => {

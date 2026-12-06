@@ -28,6 +28,7 @@ let searchGeneration = 0;
 let communitySearchGeneration = 0;
 let authMode = "login";
 let activeReviewBookId = null;
+let devMode = false;
 
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -121,12 +122,21 @@ async function loadCatalog(query, page, generation = ++searchGeneration) {
     catalogPage = result.page;
     updateSearchSuggestions(query);
     renderBooks();
+    if (result.catalogOffline) {
+      document.getElementById("resultCount").textContent =
+        `${communitySearchTotal.toLocaleString()} community ${communitySearchTotal === 1 ? "book" : "books"} shown (public catalog offline)`;
+    }
   } catch (error) {
     if (generation !== searchGeneration) return;
     catalogResults = [];
     catalogTotal = 0;
     renderBooks();
-    document.getElementById("resultCount").textContent = error.message;
+    if (communitySearchTotal > 0) {
+      document.getElementById("resultCount").textContent =
+        `${communitySearchTotal.toLocaleString()} community ${communitySearchTotal === 1 ? "book" : "books"} shown (public catalog offline)`;
+    } else {
+      document.getElementById("resultCount").textContent = error.message;
+    }
   }
 }
 
@@ -379,16 +389,21 @@ function renderStats() {
 }
 
 function openBookDetails(id) {
-  const book = books.find(item => Number(item.id) === Number(id));
+  const book = books.find(item => Number(item.id) === Number(id))
+    || communitySearchResults.find(item => Number(item.id) === Number(id))
+    || recommendations.find(item => Number(item.id) === Number(id));
   if (!book) return;
   activeReviewBookId = Number(book.id);
   const isAvailable = book.availability === "Available";
   const isWishlisted = wishlist.some(item => Number(item.id) === Number(book.id));
+  const requested = requests.some(item => item.mine && Number(item.bookId) === Number(book.id));
   const ownerActions = book.mine
     ? `<div class="form-actions"><button class="btn primary" onclick="closeBookDetails();editBook(${Number(book.id)})">Edit listing</button><button class="btn outline" onclick="closeBookDetails();deleteBook(${Number(book.id)})">Delete listing</button></div>`
-    : isAvailable
-      ? `<button class="btn primary" onclick="closeBookDetails();requestBook(${Number(book.id)})">Request this copy</button>`
-      : `<button class="btn primary" data-action="wanted" data-close-details data-title="${escapeHTML(book.title)}" data-author="${escapeHTML(book.author)}">Request when available</button>`;
+    : requested
+      ? `<button class="btn soft" disabled>Request sent</button>`
+      : isAvailable
+        ? `<button class="btn primary" onclick="closeBookDetails();requestBook(${Number(book.id)})">Request this copy</button>`
+        : `<button class="btn primary" data-action="wanted" data-close-details data-title="${escapeHTML(book.title)}" data-author="${escapeHTML(book.author)}">Request when available</button>`;
   const image = book.coverUrl ? `<img class="details-cover" src="${escapeHTML(book.coverUrl)}" alt="Cover of ${escapeHTML(book.title)}">` : "";
   const wishlistAction = profile
     ? `<button class="btn soft" id="wishlistDetailButton" onclick="toggleWishlist(${Number(book.id)})">${isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}</button>`
@@ -621,9 +636,9 @@ async function deleteBook(id) {
 
 function listCatalogBook(title, author, isbn = "") {
   resetBookForm();
-  document.getElementById("title").value = title;
-  document.getElementById("author").value = author;
-  document.getElementById("isbn").value = isbn;
+  document.getElementById("title").value = String(title || "").slice(0, 100);
+  document.getElementById("author").value = String(author || "").slice(0, 80);
+  document.getElementById("isbn").value = String(isbn || "").slice(0, 20);
   document.getElementById("newCategory").value = "Other";
   goTo("addbook");
   document.getElementById("newCategory").focus();
@@ -671,8 +686,8 @@ function renderRequests() {
     let action = "";
     if (request.mine && request.status === "Pending") action = `<button class="btn soft small" onclick="updateRequest(${Number(request.id)},'cancel')">Cancel</button>`;
     else if (!request.mine && request.status === "Pending") action = `<button class="btn primary small" onclick="updateRequest(${Number(request.id)},'Accepted')">Accept</button><button class="btn outline small" onclick="updateRequest(${Number(request.id)},'Declined')">Reject</button>`;
-    else if (request.status === "Accepted") action = `<button class="btn soft small" onclick="updateRequest(${Number(request.id)},'Completed')">Mark complete</button>${request.conversationId ? `<button class="btn outline small" onclick="openConversation(${Number(request.conversationId)})">Open chat</button>` : ""}`;
-    else if (request.status === "Completed" && request.conversationId) action = `<button class="btn outline small" onclick="openConversation(${Number(request.conversationId)})">Open chat</button>`;
+    else if (request.status === "Accepted") action = `<button class="btn soft small" onclick="updateRequest(${Number(request.id)},'Completed')">Mark complete</button>${request.conversationId ? `<button class="btn outline small" onclick="openConversation(${Number(request.conversationId)}, true)">Open chat</button>` : ""}`;
+    else if (request.status === "Completed" && request.conversationId) action = `<button class="btn outline small" onclick="openConversation(${Number(request.conversationId)}, true)">Open chat</button>`;
     const otherPerson = request.mine ? `Requested from ${escapeHTML(request.ownerName || "community")}` : `Requested by ${escapeHTML(request.requesterName)}`;
     return `<div class="request"><div><strong>${escapeHTML(request.title)}</strong><small>${otherPerson} · ${new Date(request.createdAt).toLocaleDateString()}</small></div><div class="request-actions"><span class="badge ${request.status === "Accepted" ? "accepted" : ""}">${escapeHTML(request.status)}</span>${action}</div></div>`;
   }).join("");
@@ -773,11 +788,12 @@ async function loadOlderConversationMessages() {
   history.scrollTop = oldTop + history.scrollHeight - oldHeight;
 }
 
-async function openConversation(conversationId) {
+async function openConversation(conversationId, scrollToMessages = false) {
   activeConversationId = Number(conversationId);
   conversationMessages = [];
   conversationNextBefore = null;
   renderConversations();
+  if (scrollToMessages) goTo("messages");
   try {
     await loadConversationMessages(activeConversationId, true);
   } catch (error) {
@@ -987,7 +1003,25 @@ function renderDashboard() {
   } else if (!mine.length) {
     listingContainer.innerHTML = `<div class="empty">You haven’t listed any books yet.</div>`;
   } else {
-    listingContainer.innerHTML = mine.map(book => `<div class="request"><div><strong>${escapeHTML(book.title)}</strong><small>${escapeHTML(book.status)} · ${escapeHTML(book.availability || "Available")}</small></div><div class="request-actions"><button class="btn soft small" onclick="editBook(${Number(book.id)})">Edit</button><button class="btn outline small" onclick="deleteBook(${Number(book.id)})">Delete</button></div></div>`).join("");
+    listingContainer.innerHTML = mine.map(book => {
+      const currentAvailability = book.availability || "Available";
+      const nextAvailability = currentAvailability === "Available" ? "Unavailable" : "Available";
+      const toggleLabel = currentAvailability === "Available" ? "Mark unavailable" : "Mark available";
+      return `<div class="request"><div><strong>${escapeHTML(book.title)}</strong><small>${escapeHTML(book.status)} · ${escapeHTML(currentAvailability)}</small></div><div class="request-actions"><button class="btn outline small" onclick="toggleBookAvailability(${Number(book.id)}, '${nextAvailability}')">${toggleLabel}</button><button class="btn soft small" onclick="editBook(${Number(book.id)})">Edit</button><button class="btn outline small" onclick="deleteBook(${Number(book.id)})">Delete</button></div></div>`;
+    }).join("");
+  }
+}
+
+async function toggleBookAvailability(id, nextAvailability) {
+  try {
+    await api(`/api/books/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ availability: nextAvailability })
+    });
+    await refreshData();
+    showToast(`Listing marked ${nextAvailability.toLowerCase()}.`);
+  } catch (error) {
+    showToast(error.message);
   }
 }
 
@@ -1000,11 +1034,21 @@ function openAuth() {
 function closeAuth() {
   document.getElementById("authModal").classList.remove("show");
   document.getElementById("authForm").reset();
+  const notice = document.getElementById("authDevNotice");
+  if (notice) {
+    notice.hidden = true;
+    notice.replaceChildren();
+  }
 }
 
 function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
+  const notice = document.getElementById("authDevNotice");
+  if (notice) {
+    notice.hidden = true;
+    notice.replaceChildren();
+  }
   document.getElementById("studentNameField").hidden = !registering;
   document.getElementById("studentName").required = registering;
   document.getElementById("studentPassword").autocomplete = registering ? "new-password" : "current-password";
@@ -1015,6 +1059,25 @@ function setAuthMode(mode) {
   document.getElementById("authSubmit").textContent = registering ? "Create account" : "Sign in";
   document.getElementById("loginTab").classList.toggle("active", !registering);
   document.getElementById("registerTab").classList.toggle("active", registering);
+  const demoBox = document.getElementById("demoAccountsBox");
+  if (demoBox) demoBox.hidden = !devMode || registering;
+}
+
+function fillDemoAccount(email) {
+  setAuthMode("login");
+  document.getElementById("studentEmail").value = email;
+  document.getElementById("studentPassword").value = "StudentPass@2026";
+  document.getElementById("authSubmit").focus();
+}
+
+function safeDevHref(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl, location.origin);
+    if (parsed.origin === location.origin && ["/verify-email", "/dev/mailbox", "/account-recovery"].includes(parsed.pathname)) {
+      return parsed.pathname + parsed.search;
+    }
+  } catch {}
+  return "";
 }
 
 document.getElementById("authForm").addEventListener("submit", async event => {
@@ -1031,8 +1094,41 @@ document.getElementById("authForm").addEventListener("submit", async event => {
       method: "POST", body: JSON.stringify(body)
     });
     if (authMode === "register" && result.verificationRequired) {
-      closeAuth();
-      showToast("Account created. Check your email to verify it before signing in.");
+      const verifyHref = result.devVerificationUrl ? safeDevHref(result.devVerificationUrl) : "";
+      const mailboxHref = result.devMailboxUrl ? safeDevHref(result.devMailboxUrl) : "";
+      const notice = document.getElementById("authDevNotice");
+      if (notice && (verifyHref || mailboxHref)) {
+        notice.replaceChildren();
+        const text = document.createTextNode(
+          verifyHref
+            ? "Local dev mode (no SMTP configured): "
+            : "Account check complete. If verification is needed, check the "
+        );
+        notice.append(text);
+        if (verifyHref) {
+          const verifyLink = document.createElement("a");
+          verifyLink.href = verifyHref;
+          verifyLink.style.fontWeight = "800";
+          verifyLink.style.color = "var(--green)";
+          verifyLink.textContent = "Click here to verify your email";
+          notice.append(verifyLink);
+        }
+        if (mailboxHref) {
+          notice.append(document.createTextNode(verifyHref ? " or open the " : ""));
+          const mailboxLink = document.createElement("a");
+          mailboxLink.href = mailboxHref;
+          mailboxLink.style.fontWeight = "800";
+          mailboxLink.style.color = "var(--green)";
+          mailboxLink.textContent = "Local Dev Mailbox";
+          notice.append(mailboxLink);
+        }
+        notice.append(document.createTextNode("."));
+        notice.hidden = false;
+        showToast("Account created! Verify your email using the link in the dialog.");
+      } else {
+        closeAuth();
+        showToast("Account created. Check your email to verify it before signing in.");
+      }
       return;
     }
     profile = result.user;
@@ -1093,6 +1189,9 @@ async function refreshData() {
       api("/api/recommendations").then(data => ({ data })).catch(error => ({ error }))
     ]);
     profile = me.user;
+    devMode = Boolean(me.devMode);
+    const demoBox = document.getElementById("demoAccountsBox");
+    if (demoBox) demoBox.hidden = !devMode || authMode === "register";
     books = loadedBooks;
     stats = loadedStats;
     wantedRequests = loadedWanted;
