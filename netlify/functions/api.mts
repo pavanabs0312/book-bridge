@@ -1981,6 +1981,30 @@ export default async (req: Request, context: Context) => {
       return await sendRequests(user);
     }
 
+    if (method === "POST" && route === "/api/partnerships") {
+      const body = await readBody(req);
+      const institutionName = typeof body.institutionName === "string" ? body.institutionName.trim() : "";
+      const contactName = typeof body.contactName === "string" ? body.contactName.trim() : "";
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const institutionType = typeof body.institutionType === "string" ? body.institutionType.trim() : "";
+      const message = typeof body.message === "string" ? body.message.trim() : "";
+      const limited = allowAuthAttempt(req, context, "partnership", email, { ip: 20, identity: 5 });
+      if (limited) return limited;
+      if (institutionName.length < 2 || institutionName.length > 120) return json(400, { error: "Institution name must be between 2 and 120 characters." });
+      if (contactName.length < 2 || contactName.length > 80) return json(400, { error: "Contact name must be between 2 and 80 characters." });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(400, { error: "Enter a valid institutional email address." });
+      if (!["College / University", "School", "Public Library", "Community Reading Group", "Other"].includes(institutionType)) {
+        return json(400, { error: "Choose a valid institution type." });
+      }
+      if (message.length < 10 || message.length > 1000) return json(400, { error: "Partnership message must be between 10 and 1,000 characters." });
+      const inserted = await queryOne<{ id: number }>(
+        `INSERT INTO partnership_inquiries (institution_name, contact_name, email, institution_type, message)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [institutionName, contactName, email, institutionType, message]
+      );
+      return json(201, { submitted: true, id: inserted?.id });
+    }
+
     return json(404, { error: "API route not found." });
   } catch (error) {
     const err = error as { status?: number; message?: string };

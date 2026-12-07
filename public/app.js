@@ -634,6 +634,10 @@ async function deleteBook(id) {
   try {
     await api(`/api/books/${id}`, { method: "DELETE" });
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast("Book listing deleted.");
   } catch (error) {
     showToast(error.message);
@@ -671,6 +675,10 @@ async function requestBook(id) {
   try {
     await api("/api/requests", { method: "POST", body: JSON.stringify({ bookId: id }) });
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast("Request sent to the book owner.");
   } catch (error) {
     showToast(error.message);
@@ -813,6 +821,10 @@ async function updateRequest(id, status) {
     if (status === "cancel") await api(endpoint, { method: "DELETE" });
     else await api(endpoint, { method: "PATCH", body: JSON.stringify({ status }) });
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast(status === "cancel" ? "Request cancelled." : `Request marked ${status.toLowerCase()}.`);
   } catch (error) {
     showToast(error.message);
@@ -832,6 +844,10 @@ async function cancelWantedRequest(id) {
   try {
     await api(`/api/book-requests/${id}`, { method: "DELETE" });
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast("Book request cancelled.");
   } catch (error) {
     showToast(error.message);
@@ -916,6 +932,10 @@ document.getElementById("bookForm").addEventListener("submit", async event => {
     });
     resetBookForm();
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast(bookId ? "Book listing updated." : "Book listed for the community.");
     goTo("library");
   } catch (error) {
@@ -989,6 +1009,10 @@ document.getElementById("wantedForm").addEventListener("submit", async event => 
     });
     event.currentTarget.reset();
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast("Book request posted. We’ll notify you when it’s listed.");
   } catch (error) {
     showToast(error.message);
@@ -1025,6 +1049,10 @@ async function toggleBookAvailability(id, nextAvailability) {
       body: JSON.stringify({ availability: nextAvailability })
     });
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast(`Listing marked ${nextAvailability.toLowerCase()}.`);
   } catch (error) {
     showToast(error.message);
@@ -1140,6 +1168,10 @@ document.getElementById("authForm").addEventListener("submit", async event => {
     profile = result.user;
     closeAuth();
     await refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
     showToast(`Welcome${profile.name ? `, ${profile.name.split(/\s+/)[0]}` : ""}.`);
   } catch (error) {
     showToast(error.message);
@@ -1151,7 +1183,7 @@ document.getElementById("authForm").addEventListener("submit", async event => {
 function renderProfile() {
   const button = document.getElementById("accountBtn");
   if (!profile) {
-    button.textContent = "Sign in";
+    button.textContent = "Login";
     button.title = "Sign in or create a student account";
     button.onclick = openAuth;
     return;
@@ -1305,6 +1337,10 @@ renderConversations();
 renderNotifications();
 renderDashboard();
 refreshData();
+if (new URLSearchParams(location.search).get("login") === "1") {
+  history.replaceState(null, "", "/");
+  openAuth();
+}
 setInterval(refreshLiveData, 20_000);
 setInterval(() => {
   if (document.hidden || !profile || !activeConversationId) return;

@@ -1834,6 +1834,28 @@ async function handleApi(request, response, url) {
     return sendRequests(response, user);
   }
 
+  if (method === "POST" && route === "/api/partnerships") {
+    const body = await readBody(request);
+    const institutionName = typeof body.institutionName === "string" ? body.institutionName.trim() : "";
+    const contactName = typeof body.contactName === "string" ? body.contactName.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const institutionType = typeof body.institutionType === "string" ? body.institutionType.trim() : "";
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    if (!allowAuthAttempt(request, response, "partnership", email, { ip: 20, identity: 5 })) return;
+    if (institutionName.length < 2 || institutionName.length > 120) return json(response, 400, { error: "Institution name must be between 2 and 120 characters." });
+    if (contactName.length < 2 || contactName.length > 80) return json(response, 400, { error: "Contact name must be between 2 and 80 characters." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(response, 400, { error: "Enter a valid institutional email address." });
+    if (!["College / University", "School", "Public Library", "Community Reading Group", "Other"].includes(institutionType)) {
+      return json(response, 400, { error: "Choose a valid institution type." });
+    }
+    if (message.length < 10 || message.length > 1000) return json(response, 400, { error: "Partnership message must be between 10 and 1,000 characters." });
+    const result = database.prepare(`
+      INSERT INTO partnership_inquiries (institution_name, contact_name, email, institution_type, message)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(institutionName, contactName, email, institutionType, message);
+    return json(response, 201, { submitted: true, id: Number(result.lastInsertRowid) });
+  }
+
   json(response, 404, { error: "API route not found." });
 }
 
@@ -1866,6 +1888,9 @@ const server = http.createServer(async (request, response) => {
       "/": { name: "index.html", type: "text/html; charset=utf-8" },
       "/index.html": { name: "index.html", type: "text/html; charset=utf-8" },
       "/app.js": { name: "app.js", type: "text/javascript; charset=utf-8" },
+      "/about": { name: "about.html", type: "text/html; charset=utf-8" },
+      "/about.html": { name: "about.html", type: "text/html; charset=utf-8" },
+      "/about.js": { name: "about.js", type: "text/javascript; charset=utf-8" },
       "/admin": { name: "admin.html", type: "text/html; charset=utf-8" },
       "/admin.html": { name: "admin.html", type: "text/html; charset=utf-8" },
       "/admin.js": { name: "admin.js", type: "text/javascript; charset=utf-8" },

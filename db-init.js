@@ -167,6 +167,16 @@ function initializeDatabase(databasePath) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS dev_emails_created_idx ON dev_emails(id DESC);
+    CREATE TABLE IF NOT EXISTS partnership_inquiries (
+      id INTEGER PRIMARY KEY,
+      institution_name TEXT NOT NULL,
+      contact_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      institution_type TEXT NOT NULL,
+      message TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS partnership_inquiries_created_idx ON partnership_inquiries(id DESC);
   `);
 
   const existingUserColumns = new Set(database.prepare("PRAGMA table_info(users)").all().map(column => column.name));

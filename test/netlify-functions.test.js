@@ -61,10 +61,10 @@ test("netlify functions export valid routes and handle edge cases cleanly", asyn
 });
 
 test("netlify publish directory and migrations exist cleanly", () => {
-  for (const file of ["index.html", "app.js", "admin.html", "admin.js", "account-recovery.html", "verify-email.html"]) {
+  for (const file of ["index.html", "app.js", "about.html", "about.js", "admin.html", "admin.js", "account-recovery.html", "verify-email.html"]) {
     assert.ok(fs.existsSync(path.join(root, "public", file)), `public/${file} should exist`);
   }
   assert.ok(fs.existsSync(path.join(root, "netlify.toml")));
   const migrations = fs.readdirSync(path.join(root, "netlify", "database", "migrations")).filter(f => f.endsWith(".sql"));
-  assert.ok(migrations.length >= 2);
+  assert.ok(migrations.length >= 3);
 });

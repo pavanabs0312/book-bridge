@@ -357,6 +357,24 @@ test("admin role protects dashboard APIs and supports analytics and moderation",
   assert.equal(adminPage.response.status, 200);
   assert.match(adminPage.data, /Administrator sign in/);
   assert.equal((await api("/admin.js")).response.status, 200);
+  assert.equal((await api("/about")).response.status, 200);
+  assert.equal((await api("/about.js")).response.status, 200);
+  assert.equal((await api("/api/partnerships", {
+    method: "POST",
+    body: { institutionName: "A", contactName: "B", email: "bad", institutionType: "School", message: "short" }
+  })).response.status, 400);
+  const partnerSubmit = await api("/api/partnerships", {
+    method: "POST",
+    body: {
+      institutionName: "NCET Department Library",
+      contactName: "Library Coordinator",
+      email: "library@ncet.example",
+      institutionType: "College / University",
+      message: "Interested in setting up a semester textbook sharing hub."
+    }
+  });
+  assert.equal(partnerSubmit.response.status, 201);
+  assert.equal(partnerSubmit.data.submitted, true);
   assert.equal((await api("/account-recovery")).response.status, 200);
   assert.equal((await api("/verify-email")).response.status, 200);
   const adminAccount = await register("Admin", "admin");

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#176b4d">
-  <title>BookBridge | Digital Public Library</title>
+  <title>BookBridge | Public Digital Library &amp; Book Exchange</title>
   <style>
     :root { --green:#176b4d; --green-dark:#104633; --green-soft:#e8f5ed; --ink:#1e3027; --muted:#68786e; --line:#e0e9e2; --white:#fff; --shadow:0 14px 36px rgba(22,65,44,.09); --radius:18px; }
     * { box-sizing: border-box; }
@@ -42,6 +42,18 @@
     .stat-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; background: var(--green-soft); font-size: 21px; }
     .stat strong { display: block; font-size: 25px; color: var(--green); }
     .stat span { color: var(--muted); font-size: 12px; }
+    .hero-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .pillar-pills { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+    .pillar-pill { display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; background:#ffffffd9; border:1px solid #cfe3d5; color:var(--green-dark); font-size:12px; font-weight:700; }
+    .services-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0 42px; }
+    .service-card { padding:22px; background:white; border:1px solid var(--line); border-radius:18px; box-shadow:0 5px 20px #193d2508; display:flex; flex-direction:column; gap:10px; }
+    .service-card.digital { border-top:4px solid #176b4d; }
+    .service-card.exchange { border-top:4px solid #c2782e; }
+    .service-card h3 { margin:0; font-size:19px; }
+    .service-card p { margin:0; color:var(--muted); font-size:13.5px; line-height:1.65; }
+    .service-card ul { margin:4px 0 6px; padding-left:18px; color:#455a4e; font-size:13px; display:grid; gap:4px; }
+    .service-card .form-actions { margin-top:auto; padding-top:6px; }
+    @media(max-width:760px) { .services-grid { grid-template-columns:1fr; } }
     section.content { margin:52px 0; }
     .kicker { color: var(--green); font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
     h2 { margin: 0 0 8px; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.6px; }
@@ -226,14 +238,14 @@
       <a class="brand" href="#home"><span class="brand-icon">📚</span>BookBridge</a>
       <button class="menu" id="menuBtn" aria-label="Toggle menu" aria-expanded="false">☰</button>
       <nav id="navLinks">
-        <a href="#home">Home</a><a href="#library">Library</a><a href="#wishlist">My Wishlist</a><a href="#addbook">Add Book</a><a href="#exchange">Requests</a><a href="#messages">Messages <span id="messageUnreadCount" class="unread-badge" hidden>0</span></a><a href="#dashboard">Dashboard</a><a href="/admin">Admin</a>
+        <a href="#home">Home</a><a href="#library">Public Library</a><a href="#exchange">Book Exchange</a><a href="/about">About BookBridge</a><a href="#wishlist">Wishlist</a><a href="#messages">Messages <span id="messageUnreadCount" class="unread-badge" hidden>0</span></a><a href="#dashboard">Dashboard</a><a href="/admin">Admin</a>
       </nav>
       <div class="nav-actions">
         <div class="notification-wrap">
           <button class="btn outline small" id="notificationBtn" type="button" aria-expanded="false" onclick="toggleNotifications()">Notifications <span class="notification-count" id="notificationCount" hidden>0</span></button>
           <div class="notification-panel" id="notificationPanel" hidden></div>
         </div>
-        <button class="btn soft small" id="accountBtn" onclick="openAuth()">Sign in</button>
+        <button class="btn soft small" id="accountBtn" onclick="openAuth()">Login</button>
         <button class="btn primary small" onclick="goTo('addbook')">＋ Add Book</button>
       </div>
     </div>
@@ -242,11 +254,19 @@
   <main>
     <section class="hero" id="home">
       <div>
-        <span class="eyebrow">🌱 READ · SHARE · REPEAT</span>
+        <span class="eyebrow">🌱 PUBLIC DIGITAL LIBRARY · COMMUNITY BOOK EXCHANGE</span>
         <h1>Every book deserves <span>another story.</span></h1>
-        <p>Discover textbooks, share knowledge, and exchange books with fellow students. Make learning more affordable, accessible, and sustainable—one book at a time.</p>
-        <button class="btn primary" onclick="goTo('library')">Explore the Library →</button>
-        <button class="btn outline" onclick="goTo('exchange')">Book Exchange</button>
+        <p>A sustainable knowledge-sharing ecosystem combining a searchable Public Digital Library with a peer-to-peer Physical Book Exchange for students and readers.</p>
+        <div class="pillar-pills" aria-label="Core pillars">
+          <span class="pillar-pill">📖 Public Digital Library</span>
+          <span class="pillar-pill">🤝 Physical Book Exchange</span>
+          <span class="pillar-pill">♻️ Sustainable Learning</span>
+        </div>
+        <div class="hero-actions">
+          <button class="btn primary" onclick="goTo('library')">Explore Public Library →</button>
+          <button class="btn outline" onclick="goTo('exchange')">Book Exchange</button>
+          <a class="btn soft" href="/about" style="text-decoration:none">About BookBridge</a>
+        </div>
       </div>
       <div class="hero-art" aria-hidden="true">📚</div>
     </section>
@@ -257,6 +277,37 @@
       <div class="stat"><div class="stat-icon">🤝</div><div><strong id="totalMembers">0</strong><span>Community members</span></div></div>
       <div class="stat"><div class="stat-icon">✅</div><div><strong id="totalCompleted">0</strong><span>Completed exchanges</span></div></div>
     </div>
+
+    <section class="services-grid" aria-label="Two core services">
+      <article class="service-card digital">
+        <div class="kicker">Service 01 · Online Discovery</div>
+        <h3>📖 Public Digital Library</h3>
+        <p>Search global catalog metadata and authorized digital resources by title, author, or ISBN across six academic &amp; general categories.</p>
+        <ul>
+          <li>Discover digital catalog records &amp; open resources</li>
+          <li>Filter by subject, availability, and popularity</li>
+          <li>Read book descriptions, star ratings, and community reviews</li>
+        </ul>
+        <div class="form-actions">
+          <button class="btn primary small" type="button" onclick="goTo('library')">Browse Public Library →</button>
+          <a class="btn outline small" href="/about#digital-sources" style="text-decoration:none">Digital Sources</a>
+        </div>
+      </article>
+      <article class="service-card exchange">
+        <div class="kicker">Service 02 · Peer-to-Peer Sharing</div>
+        <h3>🤝 Community Book Exchange</h3>
+        <p>List physical textbooks and books you have finished so fellow students can borrow or swap them safely with full request tracking.</p>
+        <ul>
+          <li>List copies with cover photos &amp; condition details</li>
+          <li>Owner approval &amp; private exchange messaging</li>
+          <li>Wanted-book alerts &amp; return/completion tracking</li>
+        </ul>
+        <div class="form-actions">
+          <button class="btn primary small" type="button" onclick="goTo('addbook')">Start Sharing Books →</button>
+          <a class="btn outline small" href="/about#how-it-works" style="text-decoration:none">How It Works</a>
+        </div>
+      </article>
+    </section>
 
     <section class="content" id="discover">
       <div class="section-head"><div><div class="kicker">Fresh from the shelves</div><h2>Recently listed</h2><p class="sub">New books shared by the BookBridge community.</p></div><button class="btn outline small" onclick="goTo('library')">Browse all books →</button></div>
@@ -272,7 +323,7 @@
     </section>
 
     <section class="content" id="library">
-      <div class="section-head"><div><div class="kicker">The community library</div><h2>Find your next good read</h2><p class="sub">Search a large worldwide catalog. Request a copy when a community member has listed one.</p></div><span class="sub" id="resultCount">Loading community listings…</span></div>
+      <div class="section-head"><div><div class="kicker">Public Digital Library &amp; Community Copies</div><h2>Find your next good read</h2><p class="sub">Search worldwide catalog metadata and request physical copies shared by community members.</p></div><span class="sub" id="resultCount">Loading community listings…</span></div>
       <div class="controls">
         <input class="field search" id="search" list="searchSuggestions" placeholder="🔍 Search by title, author or ISBN…" aria-label="Search title, author or ISBN" oninput="queueCatalogSearch()">
         <datalist id="searchSuggestions"></datalist>
@@ -388,10 +439,10 @@
 
   <footer>
     <div class="footer-inner">
-      <div><div class="brand" style="color:white"><span class="brand-icon">📚</span>BookBridge</div><p>A Digital Public Library and Book Exchange System concept designed to make learning resources easier to discover, share and reuse.</p></div>
-      <div><strong>Student community library · 2026</strong><p>Community · Knowledge · Sustainability<br>Shared book listings and exchange requests. Catalog metadata provided by Open Library.</p></div>
+      <div><div class="brand" style="color:white"><span class="brand-icon">📚</span>BookBridge</div><p>A Public Digital Library and Community Book Exchange ecosystem designed to make learning resources easier to discover, share, and reuse.</p></div>
+      <div><strong>Explore BookBridge</strong><p><a href="/about" style="color:#e8f5ed">About BookBridge</a> · <a href="#library" style="color:#e8f5ed">Public Library</a> · <a href="#exchange" style="color:#e8f5ed">Book Exchange</a> · <a href="/about#partnerships" style="color:#e8f5ed">Institutional Partnerships</a> · <a href="/admin" style="color:#e8f5ed">Admin</a><br>Catalog metadata provided by Open Library.</p></div>
     </div>
-    <div class="footer-bottom">© 2026 BookBridge · Digital Public Library and Book Exchange System</div>
+    <div class="footer-bottom">© 2026 BookBridge · Public Digital Library &amp; Community Book Exchange</div>
   </footer>
 
   <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" onclick="if(event.target===this)closeAuth()">
