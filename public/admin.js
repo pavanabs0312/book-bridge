@@ -14,7 +14,11 @@ const adminApi = async (route, options = {}) => {
 const escapeText = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character]);
-const dateText = value => value ? new Date(`${value.replace(" ", "T")}Z`).toLocaleString() : "—";
+const dateText = value => {
+  if (!value) return "—";
+  const raw = String(value);
+  return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw.replace(" ", "T")}Z`).toLocaleString();
+};
 const loginPane = document.getElementById("loginPane");
 const adminApp = document.getElementById("adminApp");
 const loginMessage = document.getElementById("loginMessage");

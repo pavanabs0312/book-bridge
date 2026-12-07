@@ -45,6 +45,12 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function parseServerDate(value) {
+  const raw = String(value ?? "");
+  if (!raw) return new Date();
+  return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw.replace(" ", "T")}Z`);
+}
+
 function showToast(message) {
   const toast = document.getElementById("toast");
   toast.textContent = message;
@@ -735,7 +741,7 @@ function renderConversationMessages(scrollToBottom = true) {
     : "";
   history.innerHTML = loadOlderButton + (conversationMessages.length
     ? conversationMessages.map(message => {
-      const time = new Date(`${String(message.createdAt).replace(" ", "T")}Z`);
+      const time = parseServerDate(message.createdAt);
       return `<article class="chat-message ${message.mine ? "mine" : ""}"><strong>${escapeHTML(message.senderName)}</strong><p>${escapeHTML(message.content)}</p><time datetime="${escapeHTML(time.toISOString())}">${escapeHTML(time.toLocaleString())}</time></article>`;
     }).join("")
     : `<div class="empty">No messages yet. Start the conversation about this exchange.</div>`);

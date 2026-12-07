@@ -11,9 +11,14 @@
     "dev": "node --env-file-if-exists=.env --watch server.js",
     "test": "node --test",
     "seed": "node --env-file-if-exists=.env scripts/seed.js",
+    "pg:migrate": "node --env-file-if-exists=.env scripts/pg-migrate.js",
     "promote-admin": "node --env-file-if-exists=.env scripts/promote-admin.js"
   },
   "dependencies": {
-    "nodemailer": "^10.6.2"
+    "@netlify/blobs": "^11.1.12",
+    "@netlify/database": "^2.0.4",
+    "@netlify/functions": "^6.1.2",
+    "nodemailer": "^10.6.2",
+    "pg": "^8.23.1"
   }
 }

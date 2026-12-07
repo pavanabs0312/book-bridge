@@ -67,14 +67,23 @@ The command uses `DATABASE_PATH` from the process environment or `.env`; on the 
 
 ## Deploy publicly
 
-The included `render.yaml` describes a Node web service with a persistent disk for the SQLite database and cover images. Push this folder to a GitHub repository, then create a Render service from that Blueprint. The service uses Node 24 and needs its persistent disk to retain accounts, books, requests, notifications, and covers across restarts. Render will provide a public URL after deployment.
+### Option 1: Netlify + Postgres (configured in `netlify.toml`)
 
-Set the SMTP variables and `APP_BASE_URL` in the Render dashboard before accepting registrations. Netlify's static hosting alone cannot run this Node/SQLite backend; deploy the full application to a Node host such as Render.
+1. Ensure your Netlify site builds from this GitHub repository (`public/` publish directory, `netlify/functions/` serverless API, and `@netlify/blobs` for cover uploads).
+2. Connect PostgreSQL:
+   - **Netlify Database (Credit-based plans)**: `@netlify/database` is installed and `netlify/database/migrations/` contains the schema and demo seed SQL migrations, which Netlify applies automatically on deploy (`NETLIFY_DB_URL`).
+   - **External Postgres (Free plans, e.g. Neon or Supabase)**: Set `DATABASE_URL` in Netlify Environment Variables (scoped to Functions), and run `npm run pg:migrate` once with `DATABASE_URL` set in your local `.env` to create tables and seed demo accounts.
+3. Set `APP_BASE_URL` (e.g. `https://bookbrbidge.netlify.app`) and your SMTP environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) in Netlify's Environment Variables UI (scoped to Functions) if you want new public registrations and password resets to send email.
+
+### Option 2: Render (Node + SQLite)
+
+The included `render.yaml` describes a Node web service with a persistent disk for the SQLite database and cover images. Push this folder to a GitHub repository, then create a Render service from that Blueprint. Set the SMTP variables and `APP_BASE_URL` in the Render dashboard before accepting registrations.
 
 ## Architecture & Database Schema
 
-- **Backend**: Native Node.js `http` server ([server.js](server.js)), built-in `node:sqlite` (`DatabaseSync`) initialized via [db-init.js](db-init.js), and [mailer.js](mailer.js) (Nodemailer for SMTP + Local Dev Mailbox fallback in development).
-- **Frontend**: Vanilla HTML/CSS/JavaScript ([index.html](index.html), [app.js](app.js), [admin.html](admin.html), [admin.js](admin.js), [verify-email.html](verify-email.html), [account-recovery.html](account-recovery.html), [dev-mailbox.html](dev-mailbox.html)).
+- **Local Backend**: Native Node.js `http` server ([server.js](server.js)), built-in `node:sqlite` (`DatabaseSync`) initialized via [db-init.js](db-init.js), and [mailer.js](mailer.js) (Nodemailer for SMTP + Local Dev Mailbox fallback in development).
+- **Netlify Serverless Backend**: Netlify Functions ([netlify/functions/api.mts](netlify/functions/api.mts), [netlify/functions/uploads.mts](netlify/functions/uploads.mts)), Postgres via `@netlify/database` / `pg` ([netlify/database/migrations](netlify/database/migrations)), and cover storage via `@netlify/blobs`.
+- **Frontend**: Vanilla HTML/CSS/JavaScript in [public/](public/) (`index.html`, `app.js`, `admin.html`, `admin.js`, `account-recovery.html`, `verify-email.html`, `dev-mailbox.html`).
 - **SQLite Tables** (17 tables in `db-init.js`):
   - `users`, `sessions`, `email_verification_tokens`, `password_reset_tokens`
   - `books`, `requests` (book exchange workflow), `conversations`, `messages`

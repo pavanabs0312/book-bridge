@@ -1878,7 +1878,7 @@ const server = http.createServer(async (request, response) => {
       response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       return response.end("Not found");
     }
-    const content = await fs.promises.readFile(path.join(root, file.name));
+    const content = await fs.promises.readFile(path.join(root, "public", file.name));
     response.writeHead(200, { "Content-Type": file.type, "Cache-Control": "no-cache" });
     response.end(request.method === "HEAD" ? undefined : content);
   } catch (error) {
