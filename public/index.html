@@ -466,7 +466,10 @@
           <button class="btn outline small" type="button" style="width:auto;margin-top:0" onclick="fillDemoAccount('rohan@bookbridge.local')">Rohan</button>
         </div>
       </div>
-      <a href="/account-recovery" id="forgotPasswordLink" style="display:block;margin-top:12px;color:var(--green);font-size:13px;font-weight:700">Forgot password?</a>
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px">
+        <a href="/account-recovery" id="forgotPasswordLink" style="color:var(--green);font-size:13px;font-weight:700">Forgot password?</a>
+        <a href="/account-recovery" id="resendVerifyLink" style="color:var(--green);font-size:13px;font-weight:700">Resend verification email</a>
+      </div>
       <button class="btn soft" style="width:100%;margin-top:9px" onclick="closeAuth()">Browse the library</button>
     </div>
   </div>

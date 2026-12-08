@@ -4,15 +4,19 @@ const nodemailer = require("nodemailer");
 let transport;
 let localSink = null;
 
+function trimmedEnv(name) {
+  return (process.env[name] || "").trim();
+}
+
 function isConfigured() {
   if (process.env.NODE_ENV === "test" && process.env.TEST_EMAIL_CAPTURE_PATH) return true;
   return Boolean(
-    process.env.SMTP_HOST &&
-    process.env.SMTP_PORT &&
-    process.env.SMTP_USER &&
+    trimmedEnv("SMTP_HOST") &&
+    trimmedEnv("SMTP_PORT") &&
+    trimmedEnv("SMTP_USER") &&
     process.env.SMTP_PASS &&
-    process.env.MAIL_FROM &&
-    (process.env.APP_BASE_URL || process.env.NODE_ENV !== "production")
+    trimmedEnv("MAIL_FROM") &&
+    (trimmedEnv("APP_BASE_URL") || process.env.NODE_ENV !== "production")
   );
 }
 
@@ -29,7 +33,7 @@ function setLocalSink(handler) {
 }
 
 function appUrl(pathname, parameters = {}) {
-  const configured = process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+  const configured = trimmedEnv("APP_BASE_URL") || `http://localhost:${process.env.PORT || 3000}`;
   let base;
   try {
     base = new URL(configured);
@@ -58,18 +62,18 @@ async function sendEmail({ to, subject, text }) {
     throw new Error("SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, and APP_BASE_URL.");
   }
   if (!transport) {
-    const port = Number(process.env.SMTP_PORT);
+    const port = Number(trimmedEnv("SMTP_PORT"));
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("SMTP_PORT must be a valid TCP port.");
     transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
+      host: trimmedEnv("SMTP_HOST"),
       port,
       secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      auth: { user: trimmedEnv("SMTP_USER"), pass: process.env.SMTP_PASS },
       tls: { minVersion: "TLSv1.2" }
     });
   }
   return transport.sendMail({
-    from: process.env.MAIL_FROM,
+    from: trimmedEnv("MAIL_FROM"),
     to,
     subject,
     text

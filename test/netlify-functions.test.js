@@ -68,3 +68,45 @@ test("netlify publish directory and migrations exist cleanly", () => {
   const migrations = fs.readdirSync(path.join(root, "netlify", "database", "migrations")).filter(f => f.endsWith(".sql"));
   assert.ok(migrations.length >= 3);
 });
+
+test("forgot-password enforces SMTP config and accepts trimmed SMTP values", async () => {
+  const apiMod = await import("../netlify/functions/api.mts");
+  const keys = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM", "CONTEXT"];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
+
+  try {
+    const unconfigured = await apiMod.default(
+      new Request("https://bookbrbidge.netlify.app/api/forgot-password", {
+        method: "POST",
+        headers: { origin: "https://bookbrbidge.netlify.app", host: "bookbrbidge.netlify.app", "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "reader@example.com" })
+      }),
+      { ip: "127.0.0.1", waitUntil() {} }
+    );
+    assert.equal(unconfigured.status, 503);
+
+    process.env.SMTP_HOST = "  smtp.gmail.com  ";
+    process.env.SMTP_PORT = " 587 ";
+    process.env.SMTP_USER = " reader@gmail.com ";
+    process.env.SMTP_PASS = "abcdefghijklmnop";
+    process.env.MAIL_FROM = " BookBridge <reader@gmail.com> ";
+
+    // Passes SMTP gate and proceeds to database query (503 Database not configured when DB env absent)
+    const configured = await apiMod.default(
+      new Request("https://bookbrbidge.netlify.app/api/forgot-password", {
+        method: "POST",
+        headers: { origin: "https://bookbrbidge.netlify.app", host: "bookbrbidge.netlify.app", "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "reader@example.com" })
+      }),
+      { ip: "127.0.0.1", waitUntil() {} }
+    );
+    const body = await configured.json();
+    assert.doesNotMatch(body.error || "", /Email delivery is not configured/);
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});

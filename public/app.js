@@ -634,10 +634,6 @@ async function deleteBook(id) {
   try {
     await api(`/api/books/${id}`, { method: "DELETE" });
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast("Book listing deleted.");
   } catch (error) {
     showToast(error.message);
@@ -675,10 +671,6 @@ async function requestBook(id) {
   try {
     await api("/api/requests", { method: "POST", body: JSON.stringify({ bookId: id }) });
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast("Request sent to the book owner.");
   } catch (error) {
     showToast(error.message);
@@ -821,10 +813,6 @@ async function updateRequest(id, status) {
     if (status === "cancel") await api(endpoint, { method: "DELETE" });
     else await api(endpoint, { method: "PATCH", body: JSON.stringify({ status }) });
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast(status === "cancel" ? "Request cancelled." : `Request marked ${status.toLowerCase()}.`);
   } catch (error) {
     showToast(error.message);
@@ -844,10 +832,6 @@ async function cancelWantedRequest(id) {
   try {
     await api(`/api/book-requests/${id}`, { method: "DELETE" });
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast("Book request cancelled.");
   } catch (error) {
     showToast(error.message);
@@ -932,10 +916,6 @@ document.getElementById("bookForm").addEventListener("submit", async event => {
     });
     resetBookForm();
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast(bookId ? "Book listing updated." : "Book listed for the community.");
     goTo("library");
   } catch (error) {
@@ -1009,10 +989,6 @@ document.getElementById("wantedForm").addEventListener("submit", async event => 
     });
     event.currentTarget.reset();
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast("Book request posted. We’ll notify you when it’s listed.");
   } catch (error) {
     showToast(error.message);
@@ -1049,10 +1025,6 @@ async function toggleBookAvailability(id, nextAvailability) {
       body: JSON.stringify({ availability: nextAvailability })
     });
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast(`Listing marked ${nextAvailability.toLowerCase()}.`);
   } catch (error) {
     showToast(error.message);
@@ -1160,18 +1132,19 @@ document.getElementById("authForm").addEventListener("submit", async event => {
         notice.hidden = false;
         showToast("Account created! Verify your email using the link in the dialog.");
       } else {
-        closeAuth();
-        showToast("Account created. Check your email to verify it before signing in.");
+        if (notice) {
+          notice.replaceChildren(document.createTextNode(
+            `Verification link sent to ${body.email}. Check your inbox (and Spam folder), click the link to activate your account, then sign in.`
+          ));
+          notice.hidden = false;
+        }
+        showToast("Verification email sent! Check your inbox and Spam folder before signing in.");
       }
       return;
     }
     profile = result.user;
     closeAuth();
     await refreshData();
-if (new URLSearchParams(location.search).get("login") === "1") {
-  history.replaceState(null, "", "/");
-  openAuth();
-}
     showToast(`Welcome${profile.name ? `, ${profile.name.split(/\s+/)[0]}` : ""}.`);
   } catch (error) {
     showToast(error.message);

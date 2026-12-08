@@ -76,13 +76,17 @@ async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<T>): Pr
   }
 }
 
+function getTrimmedEnv(name: string): string {
+  return getEnv(name).trim();
+}
+
 function isSmtpConfigured(): boolean {
   return Boolean(
-    getEnv("SMTP_HOST") &&
-    getEnv("SMTP_PORT") &&
-    getEnv("SMTP_USER") &&
+    getTrimmedEnv("SMTP_HOST") &&
+    getTrimmedEnv("SMTP_PORT") &&
+    getTrimmedEnv("SMTP_USER") &&
     getEnv("SMTP_PASS") &&
-    getEnv("MAIL_FROM")
+    getTrimmedEnv("MAIL_FROM")
   );
 }
 
@@ -92,7 +96,7 @@ function isLocalDevContext(): boolean {
 }
 
 function appUrl(req: Request, pathname: string, parameters: Record<string, string> = {}): string {
-  const origin = getEnv("APP_BASE_URL") || new URL(req.url).origin;
+  const origin = getTrimmedEnv("APP_BASE_URL") || new URL(req.url).origin;
   const base = new URL(origin);
   if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) {
     throw new Error("APP_BASE_URL must be an absolute http or https URL without credentials.");
@@ -111,18 +115,18 @@ async function sendEmail({ to, subject, text }: { to: string; subject: string; t
     throw new Error("SMTP is not configured.");
   }
   if (!mailTransport) {
-    const port = Number(getEnv("SMTP_PORT"));
+    const port = Number(getTrimmedEnv("SMTP_PORT"));
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("SMTP_PORT must be a valid TCP port.");
     mailTransport = nodemailer.createTransport({
-      host: getEnv("SMTP_HOST"),
+      host: getTrimmedEnv("SMTP_HOST"),
       port,
       secure: port === 465,
-      auth: { user: getEnv("SMTP_USER"), pass: getEnv("SMTP_PASS") },
+      auth: { user: getTrimmedEnv("SMTP_USER"), pass: getEnv("SMTP_PASS") },
       tls: { minVersion: "TLSv1.2" }
     });
   }
   await mailTransport.sendMail({
-    from: getEnv("MAIL_FROM"),
+    from: getTrimmedEnv("MAIL_FROM"),
     to,
     subject,
     text
