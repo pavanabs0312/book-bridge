@@ -1502,7 +1502,7 @@ async function handleApi(request, response, url) {
     const account = database.prepare(`
       SELECT id, name, email, status, email_verified_at, password_salt, password_hash FROM users WHERE email = ?
     `).get(email);
-    if (!account || account.status !== "active" || !account.email_verified_at || password.length > 128) {
+    if (!account || account.status !== "active" || password.length > 128) {
       return json(response, 401, { error: "Email or password is incorrect." });
     }
     const { hash } = await hashPassword(password, account.password_salt);
@@ -1510,6 +1510,12 @@ async function handleApi(request, response, url) {
     const actual = Buffer.from(hash, "hex");
     if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
       return json(response, 401, { error: "Email or password is incorrect." });
+    }
+    if (!account.email_verified_at) {
+      return json(response, 401, {
+        error: "Please verify your email address before signing in. Check your inbox (and Spam folder) or resend the verification email.",
+        needsVerification: true
+      });
     }
     const token = createSession(account.id);
     return json(response, 200, { user: safeUser(account) }, { "Set-Cookie": sessionCookie(token) });

@@ -494,10 +494,12 @@ test("email verification, password reset, rate limits and exchange email jobs wo
   assert.equal(storedVerificationHash, createHash("sha256").update(verificationToken).digest("hex"));
   assert.notEqual(storedVerificationHash, verificationToken);
   verificationDb.close();
-  assert.equal((await api("/api/login", {
+  const unverifiedLogin = await api("/api/login", {
     method: "POST",
     body: { email, password: originalPassword }
-  })).response.status, 401);
+  });
+  assert.equal(unverifiedLogin.response.status, 401);
+  assert.equal(unverifiedLogin.data.needsVerification, true);
 
   assert.equal((await api("/api/verify-email", { method: "POST", body: { token: verificationToken } })).response.status, 200);
   assert.equal((await api("/api/verify-email", { method: "POST", body: { token: verificationToken } })).response.status, 400);

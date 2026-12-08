@@ -1645,7 +1645,7 @@ export default async (req: Request, context: Context) => {
         id: number; name: string; email: string; status: string;
         email_verified_at: string | null; password_salt: string; password_hash: string;
       }>("SELECT id, name, email, status, email_verified_at, password_salt, password_hash FROM users WHERE email = $1", [email]);
-      if (!account || account.status !== "active" || !account.email_verified_at || password.length > 128) {
+      if (!account || account.status !== "active" || password.length > 128) {
         return json(401, { error: "Email or password is incorrect." });
       }
       const { hash } = await hashPassword(password, account.password_salt);
@@ -1653,6 +1653,12 @@ export default async (req: Request, context: Context) => {
       const actual = Buffer.from(hash, "hex");
       if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
         return json(401, { error: "Email or password is incorrect." });
+      }
+      if (!account.email_verified_at) {
+        return json(401, {
+          error: "Please verify your email address before signing in. Check your inbox (and Spam folder) or resend the verification email.",
+          needsVerification: true
+        });
       }
       const token = await createSession(account.id);
       return json(200, { user: { id: account.id, name: account.name, email: account.email } }, {

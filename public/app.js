@@ -1037,28 +1037,33 @@ function openAuth() {
   document.getElementById("studentEmail").focus();
 }
 
+function resetAuthNotice() {
+  const notice = document.getElementById("authDevNotice");
+  if (!notice) return null;
+  notice.hidden = true;
+  notice.style.background = "";
+  notice.style.color = "";
+  notice.style.borderColor = "";
+  notice.replaceChildren();
+  return notice;
+}
+
 function closeAuth() {
   document.getElementById("authModal").classList.remove("show");
   document.getElementById("authForm").reset();
-  const notice = document.getElementById("authDevNotice");
-  if (notice) {
-    notice.hidden = true;
-    notice.replaceChildren();
-  }
+  resetAuthNotice();
 }
 
 function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
-  const notice = document.getElementById("authDevNotice");
-  if (notice) {
-    notice.hidden = true;
-    notice.replaceChildren();
-  }
+  resetAuthNotice();
   document.getElementById("studentNameField").hidden = !registering;
   document.getElementById("studentName").required = registering;
   document.getElementById("studentPassword").autocomplete = registering ? "new-password" : "current-password";
   document.getElementById("forgotPasswordLink").hidden = registering;
+  const resendLink = document.getElementById("resendVerifyLink");
+  if (resendLink) resendLink.hidden = registering;
   document.getElementById("authMessage").textContent = registering
     ? "Create an account to share books and manage requests. We’ll send you an email verification link."
     : "Sign in to list books and manage your exchanges.";
@@ -1095,6 +1100,7 @@ document.getElementById("authForm").addEventListener("submit", async event => {
   };
   const submitButton = document.getElementById("authSubmit");
   submitButton.disabled = true;
+  const notice = resetAuthNotice();
   try {
     const result = await api(authMode === "register" ? "/api/register" : "/api/login", {
       method: "POST", body: JSON.stringify(body)
@@ -1102,7 +1108,6 @@ document.getElementById("authForm").addEventListener("submit", async event => {
     if (authMode === "register" && result.verificationRequired) {
       const verifyHref = result.devVerificationUrl ? safeDevHref(result.devVerificationUrl) : "";
       const mailboxHref = result.devMailboxUrl ? safeDevHref(result.devMailboxUrl) : "";
-      const notice = document.getElementById("authDevNotice");
       if (notice && (verifyHref || mailboxHref)) {
         notice.replaceChildren();
         const text = document.createTextNode(
@@ -1147,6 +1152,37 @@ document.getElementById("authForm").addEventListener("submit", async event => {
     await refreshData();
     showToast(`Welcome${profile.name ? `, ${profile.name.split(/\s+/)[0]}` : ""}.`);
   } catch (error) {
+    if (notice) {
+      notice.style.background = "#fff2f0";
+      notice.style.color = "#8d2f29";
+      notice.style.borderColor = "#f3c7c2";
+      notice.replaceChildren(document.createTextNode(error.message));
+      if (/verify your email/i.test(error.message) && body.email) {
+        notice.append(document.createTextNode(" "));
+        const resendBtn = document.createElement("button");
+        resendBtn.type = "button";
+        resendBtn.className = "btn outline small";
+        resendBtn.style.marginTop = "8px";
+        resendBtn.style.width = "auto";
+        resendBtn.textContent = "Resend verification email";
+        resendBtn.onclick = async () => {
+          resendBtn.disabled = true;
+          try {
+            const res = await api("/api/resend-verification", { method: "POST", body: JSON.stringify({ email: body.email }) });
+            notice.style.background = "";
+            notice.style.color = "";
+            notice.style.borderColor = "";
+            notice.replaceChildren(document.createTextNode(res.message || `Verification link sent to ${body.email}. Check your inbox and Spam folder.`));
+            showToast("Verification email sent. Check your inbox and Spam folder.");
+          } catch (resendError) {
+            showToast(resendError.message);
+            resendBtn.disabled = false;
+          }
+        };
+        notice.append(document.createElement("br"), resendBtn);
+      }
+      notice.hidden = false;
+    }
     showToast(error.message);
   } finally {
     submitButton.disabled = false;
